@@ -10,12 +10,9 @@ import { z } from "zod";
 import { toast } from "sonner";
 import {
   ArrowRight,
-  Building2,
-  GraduationCap,
   KeyRound,
   Loader2,
   MailCheck,
-  ShieldCheck,
 } from "lucide-react";
 import { Logo } from "@/components/ui/logo";
 import { Button } from "@/components/ui/button";
@@ -41,7 +38,6 @@ export default function LoginPage() {
   const {
     register,
     handleSubmit,
-    setValue,
     formState: { errors },
   } = useForm<LoginValues>({
     resolver: zodResolver(loginSchema),
@@ -113,28 +109,6 @@ export default function LoginPage() {
       }
       toast.success("Signed in with email code");
       router.push("/dashboard");
-      router.refresh();
-    } finally {
-      setLoading(false);
-    }
-  }
-
-  async function handleQuickAccess(email: string, destination: string) {
-    setValue("email", email);
-    setValue("password", "Password@123");
-    setLoading(true);
-    try {
-      const res = await signIn("credentials", {
-        email,
-        password: "Password@123",
-        redirect: false,
-      });
-      if (res?.error) {
-        toast.error("Sign-in failed");
-        return;
-      }
-      toast.success("Signed in successfully");
-      router.push(destination);
       router.refresh();
     } finally {
       setLoading(false);
@@ -290,51 +264,6 @@ export default function LoginPage() {
                   </div>
                 </form>
               )}
-
-              <div className="relative">
-                <div className="absolute inset-0 flex items-center">
-                  <span className="w-full border-t border-border" />
-                </div>
-                <div className="relative flex justify-center text-xs uppercase">
-                  <span className="bg-card px-2 text-muted-foreground">Quick Access</span>
-                </div>
-              </div>
-
-              <div className="grid gap-2">
-                <Button
-                  type="button"
-                  variant="outline"
-                  className="justify-start"
-                  disabled={loading}
-                  onClick={() => handleQuickAccess("aarav.sharma@nitb.edu.in", "/dashboard")}
-                >
-                  <GraduationCap className="h-4 w-4 text-primary" />
-                  <span className="flex-1 text-left">Job Seeker (Aarav Sharma)</span>
-                  <span className="text-xs text-muted-foreground">Candidate</span>
-                </Button>
-                <Button
-                  type="button"
-                  variant="outline"
-                  className="justify-start"
-                  disabled={loading}
-                  onClick={() => handleQuickAccess("officer@nitb.edu.in", "/officer")}
-                >
-                  <Building2 className="h-4 w-4 text-emerald-600" />
-                  <span className="flex-1 text-left">Recruiter Console</span>
-                  <span className="text-xs text-muted-foreground">Hiring</span>
-                </Button>
-                <Button
-                  type="button"
-                  variant="outline"
-                  className="justify-start"
-                  disabled={loading}
-                  onClick={() => handleQuickAccess("admin@skillbridge.ai", "/admin")}
-                >
-                  <ShieldCheck className="h-4 w-4 text-amber-600" />
-                  <span className="flex-1 text-left">Platform Admin</span>
-                  <span className="text-xs text-muted-foreground">Admin</span>
-                </Button>
-              </div>
             </CardContent>
           </Card>
 
