@@ -1,5 +1,4 @@
 import { NextResponse } from "next/server";
-import OpenAI from "openai";
 import { auth } from "@/lib/auth";
 import { extractSkillsFromText } from "@/lib/ai";
 
@@ -9,98 +8,50 @@ function extractExistingSummaryFromCv(rawText: string): string | null {
     .map((l) => l.trim())
     .filter(Boolean);
 
-  const summaryHeading = /^(professional\s+summary|career\s+summary|summary|profile|about\s+me|career\s+objective|objective)\b[:\-]?$/i;
+  const summaryHeading =
+    /^(professional\s+summary|career\s+summary|executive\s+summary|summary|profile|about\s+me|career\s+objective|objective)\b[\s:|\-–—]*$/i;
   const anySectionHeading =
-    /^(education|academic|skills|technical\s+skills|projects|experience|work\s+experience|internships?|achievements|certifications|awards|languages|publications|references)\b/i;
+    /^(education|academic|skills|technical\s+skills|core\s+competencies|projects|personal\s+projects|experience|work\s+experience|internships?|achievements|certifications|awards|languages|publications|references|contact)\b/i;
 
-  const startIdx = lines.findIndex((l) => l.length < 40 && summaryHeading.test(l));
+  const startIdx = lines.findIndex((l) => l.length < 45 && summaryHeading.test(l));
   if (startIdx !== -1) {
     const collected: string[] = [];
-    for (let i = startIdx + 1; i < lines.length && collected.length < 8; i++) {
+    for (let i = startIdx + 1; i < lines.length && collected.length < 10; i++) {
       const line = lines[i];
-      if (line.length < 40 && anySectionHeading.test(line)) break;
+      if (line.length < 45 && anySectionHeading.test(line)) break;
       collected.push(line);
     }
     const joined = collected.join(" ").replace(/\s+/g, " ").trim();
-    if (joined.length >= 30) return joined;
+    if (joined.length >= 20) return joined;
   }
 
-  // Also check inline "Summary: ..."
-  const inlineIdx = lines.findIndex((l) => /^(professional\s+summary|summary|objective)\s*[:\-]\s*.{20,}/i.test(l));
+  // Handle PDFs where heading and summary text are merged onto the same line
+  const inlineHeading =
+    /^(professional\s+summary|career\s+summary|summary|career\s+objective|objective)\b[\s:|\-–—]+(.{20,})/i;
+  const inlineIdx = lines.findIndex((l) => inlineHeading.test(l));
   if (inlineIdx !== -1) {
-    return lines[inlineIdx].replace(/^(professional\s+summary|summary|objective)\s*[:\-]\s*/i, "").trim();
+    const match = lines[inlineIdx].match(inlineHeading);
+    const collected = [match?.[2]?.trim() || ""];
+    for (let i = inlineIdx + 1; i < lines.length && collected.length < 8; i++) {
+      const line = lines[i];
+      if (line.length < 45 && anySectionHeading.test(line)) break;
+      collected.push(line);
+    }
+    const joined = collected.filter(Boolean).join(" ").replace(/\s+/g, " ").trim();
+    if (joined.length >= 20) return joined;
   }
 
   return null;
 }
 
 async function generateCvSummary(
-  rawText: string,
-  name: string | undefined,
-  skills: string[]
+  rawText: string
 ): Promise<{ headline: string; summary: string }> {
   const existingSummary = extractExistingSummaryFromCv(rawText);
-  if (existingSummary) {
-    return {
-      headline: "",
-      summary: existingSummary,
-    };
-  }
-
-  const apiKey = process.env.OPENAI_API_KEY?.trim();
-  if (apiKey) {
-    try {
-      const client = new OpenAI({
-        apiKey,
-        baseURL: process.env.OPENAI_BASE_URL || "https://api.openai.com/v1",
-      });
-      const completion = await client.chat.completions.create({
-        model: process.env.OPENAI_MODEL || "gpt-4o-mini",
-        response_format: { type: "json_object" },
-        messages: [
-          {
-            role: "system",
-            content:
-              "Extract a concise professional job headline and a 2-3 sentence first-person Professional Summary from this CV. Return strict JSON: { \"headline\": string, \"summary\": string }.",
-          },
-          { role: "user", content: rawText.slice(0, 8000) },
-        ],
-      });
-      const content = completion.choices[0]?.message?.content;
-      if (content) {
-        const parsed = JSON.parse(content) as { headline?: string; summary?: string };
-        if (parsed.summary) {
-          return {
-            headline: parsed.headline || "Software Developer",
-            summary: parsed.summary,
-          };
-        }
-      }
-    } catch {
-      // Fall through to deterministic summary
-    }
-  }
-
-  const lower = rawText.toLowerCase();
-  const isFullStack =
-    (lower.includes("react") || lower.includes("next")) &&
-    (lower.includes("node") || lower.includes("sql") || lower.includes("express") || lower.includes("django"));
-  const isMl = lower.includes("machine learning") || lower.includes("pytorch") || lower.includes("tensorflow");
-  const isBackend = lower.includes("node") || lower.includes("spring") || lower.includes("fastapi") || lower.includes("postgres");
-
-  const headline = isMl
-    ? "AI / ML Engineer"
-    : isFullStack
-      ? "Full Stack Developer"
-      : isBackend
-        ? "Backend Software Engineer"
-        : "Software Developer";
-
-  const topSkills = skills.slice(0, 6).join(", ");
-  const hasIntern = /\bintern\b|\bexperience\b|\bengineer\b/i.test(rawText);
-  const summary = `${headline}${name ? ` (${name})` : ""} with hands-on experience building scalable applications${topSkills ? ` using ${topSkills}` : ""}. ${hasIntern ? "Brings practical engineering and project delivery experience, " : ""}focused on writing clean, maintainable code and delivering reliable user-facing products.`;
-
-  return { headline, summary };
+  return {
+    headline: "",
+    summary: existingSummary ?? "",
+  };
 }
 
 export async function POST(req: Request) {
@@ -148,7 +99,7 @@ export async function POST(req: Request) {
       rawFirstLine && rawFirstLine.length <= 50 && !/@/.test(rawFirstLine) ? rawFirstLine : undefined;
 
     const skills = extractSkillsFromText(rawText);
-    const { headline, summary } = await generateCvSummary(rawText, candidateName, skills);
+    const { headline, summary } = await generateCvSummary(rawText);
 
     const lower = rawText.toLowerCase();
     const suggestedRoles = new Set<string>();

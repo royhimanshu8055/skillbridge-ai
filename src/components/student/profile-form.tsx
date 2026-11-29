@@ -997,11 +997,7 @@ export function ProfileForm({
 
           <div className="space-y-1.5">
             <label className="text-sm font-medium">Professional Summary</label>
-            <Textarea
-              rows={3}
-              placeholder="Summarize your work experience, core tech stack, and achievements..."
-              {...register("bio")}
-            />
+            <Textarea rows={3} {...register("bio")} />
           </div>
         </CardContent>
       </Card>
