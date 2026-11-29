@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { signIn } from "next-auth/react";
+import { loginWithOtpAction } from "./actions";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -98,18 +99,12 @@ export default function LoginPage() {
     }
     setLoading(true);
     try {
-      const res = await signIn("credentials", {
-        email: otpEmail.trim(),
-        otp: otpCode.trim(),
-        redirect: false,
-      });
+      const res = await loginWithOtpAction(otpEmail.trim(), otpCode.trim());
       if (res?.error) {
-        toast.error("Invalid or expired code");
+        toast.error(res.error);
         return;
       }
       toast.success("Signed in with email code");
-      router.push("/dashboard");
-      router.refresh();
     } finally {
       setLoading(false);
     }
