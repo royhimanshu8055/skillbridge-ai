@@ -164,7 +164,7 @@ export default function LoginPage() {
               </div>
 
               {authMode === "PASSWORD" ? (
-                <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+                <form key="password-form" onSubmit={handleSubmit(onSubmit)} className="space-y-4">
                   <div className="space-y-1.5">
                     <label className="text-sm font-medium" htmlFor="email">
                       Email
@@ -201,7 +201,7 @@ export default function LoginPage() {
                   </Button>
                 </form>
               ) : !otpSent ? (
-                <form onSubmit={sendLoginCode} className="space-y-4">
+                <form key="otp-send-form" onSubmit={sendLoginCode} className="space-y-4">
                   <div className="space-y-1.5">
                     <label className="text-sm font-medium" htmlFor="otp-email">
                       Email
@@ -220,7 +220,7 @@ export default function LoginPage() {
                   </Button>
                 </form>
               ) : (
-                <form onSubmit={verifyLoginCode} className="space-y-4">
+                <form key="otp-verify-form" onSubmit={verifyLoginCode} className="space-y-4">
                   <div className="space-y-1.5">
                     <label className="text-sm font-medium" htmlFor="otp-code">
                       6-Digit Mail Code
