@@ -30,9 +30,9 @@ export default async function PublicProfilePage({
   let name = "Aarav Sharma";
   let email = "aarav.sharma@nitb.edu.in";
   let image: string | null = null;
-  let headline = "Full Stack Developer";
-  let experienceLevel = "0-1 Years";
-  let noticePeriod = "Immediate";
+  let headline = "";
+  let experienceLevel = "";
+  let noticePeriod = "";
   let location = "Bengaluru, India";
   let phone = "";
   let bio =
@@ -73,9 +73,9 @@ export default async function PublicProfilePage({
       | null;
 
     if (p) {
-      headline = p.headline || "Software Developer";
-      experienceLevel = p.experienceLevel || "0-1 Years";
-      noticePeriod = p.noticePeriod || "Immediate";
+      headline = p.headline || "";
+      experienceLevel = p.experienceLevel || "";
+      noticePeriod = p.noticePeriod || "";
       location = p.location || "";
       phone = p.phone || "";
       bio = p.bio || "";
@@ -147,14 +147,20 @@ export default async function PublicProfilePage({
                       <CheckCircle2 className="h-3 w-3" /> Open to Work
                     </Badge>
                   </div>
-                  <p className="text-sm font-medium text-muted-foreground">{headline}</p>
+                  {headline && (
+                    <p className="text-sm font-medium text-muted-foreground">{headline}</p>
+                  )}
                   <div className="flex flex-wrap items-center gap-4 text-xs text-muted-foreground pt-1">
-                    <span className="inline-flex items-center gap-1">
-                      <Briefcase className="h-3.5 w-3.5" /> {experienceLevel}
-                    </span>
-                    <span className="inline-flex items-center gap-1">
-                      <Clock className="h-3.5 w-3.5" /> Notice: {noticePeriod}
-                    </span>
+                    {experienceLevel && (
+                      <span className="inline-flex items-center gap-1">
+                        <Briefcase className="h-3.5 w-3.5" /> {experienceLevel}
+                      </span>
+                    )}
+                    {noticePeriod && (
+                      <span className="inline-flex items-center gap-1">
+                        <Clock className="h-3.5 w-3.5" /> Notice: {noticePeriod}
+                      </span>
+                    )}
                     {location && (
                       <span className="inline-flex items-center gap-1">
                         <MapPin className="h-3.5 w-3.5" /> {location}

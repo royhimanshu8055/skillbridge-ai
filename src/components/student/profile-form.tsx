@@ -262,7 +262,6 @@ export function ProfileForm({
         if (ex.name) setValue("name", ex.name);
         if (ex.email && !watch("email")) setValue("email", ex.email);
         if (ex.phone) setValue("phone", ex.phone);
-        if (ex.headline) setValue("headline", ex.headline);
         if (ex.summary) setValue("bio", ex.summary);
         if (ex.githubUrl) setValue("githubUrl", ex.githubUrl);
         if (ex.linkedinUrl) setValue("linkedinUrl", ex.linkedinUrl);
