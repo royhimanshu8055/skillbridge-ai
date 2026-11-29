@@ -9,7 +9,6 @@ const STUDENT_NAV: NavItem[] = [
   { label: "Resume Analyzer", href: "/dashboard/resume", iconName: "resume" },
   { label: "Opportunities", href: "/dashboard/opportunities", iconName: "opportunities" },
   { label: "Job Match", href: "/dashboard/match", iconName: "match" },
-  { label: "Skill Roadmap", href: "/dashboard/roadmap", iconName: "roadmap" },
   { label: "Interview Practice", href: "/dashboard/interview", iconName: "interview" },
   { label: "Applications", href: "/dashboard/applications", iconName: "applications" },
   { label: "Notifications", href: "/dashboard/notifications", iconName: "notifications" },

@@ -5,7 +5,6 @@ import {
   Briefcase,
   CalendarClock,
   CheckCircle2,
-  Compass,
   FileSearch,
   MessageSquareCode,
   Sparkles,
@@ -49,12 +48,6 @@ export default async function StudentDashboardPage() {
 
   const recommendedJobs = matchedOpps.filter((o) => o.type === "FULL_TIME").slice(0, 3);
   const recommendedInternships = matchedOpps.filter((o) => o.type === "INTERNSHIP").slice(0, 3);
-
-  const activeRoadmap = data.roadmaps[0];
-  const completedMilestones = activeRoadmap?.milestones.filter((m) => m.completed).length ?? 0;
-  const totalMilestones = activeRoadmap?.milestones.length ?? 0;
-  const roadmapProgress =
-    totalMilestones > 0 ? Math.round((completedMilestones / totalMilestones) * 100) : 0;
 
   const completedInterviews = data.interviews.filter((i) => i.status === "COMPLETED");
   const avgInterviewScore = completedInterviews.length
@@ -211,7 +204,7 @@ export default async function StudentDashboardPage() {
           </CardContent>
         </Card>
 
-        {/* Skill Gap Summary + Roadmap Progress */}
+        {/* Skill Gap Summary */}
         <div className="space-y-6">
           <Card>
             <CardHeader>
@@ -239,28 +232,12 @@ export default async function StudentDashboardPage() {
                   Upload your resume to detect personalized skill gaps.
                 </p>
               )}
-              <Link href="/dashboard/roadmap" className="block pt-1">
+              <Link href="/dashboard/match" className="block pt-1">
                 <Button variant="outline" size="sm" className="w-full">
-                  <Compass className="h-4 w-4" />
-                  Open Learning Roadmap
+                  <Sparkles className="h-4 w-4" />
+                  Open AI Job Match
                 </Button>
               </Link>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader className="pb-3">
-              <CardTitle>Learning Roadmap</CardTitle>
-              <CardDescription>{activeRoadmap?.targetRole ?? "Create a roadmap"}</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-3">
-              <div className="flex items-center justify-between text-xs">
-                <span>
-                  {completedMilestones} of {totalMilestones} milestones completed
-                </span>
-                <span className="font-medium">{roadmapProgress}%</span>
-              </div>
-              <Progress value={roadmapProgress} />
             </CardContent>
           </Card>
         </div>
