@@ -184,7 +184,6 @@ export function ProfileForm({
 
   const liveName = watch("name") || initialValues.name;
   const liveEmail = watch("email") || initialValues.email;
-  const liveHeadline = watch("headline") || initialValues.headline;
   const liveExperience = watch("experienceLevel") || initialValues.experienceLevel;
   const liveNotice = watch("noticePeriod") || initialValues.noticePeriod;
   const liveLocation = watch("location");
@@ -512,7 +511,7 @@ export function ProfileForm({
                   <Badge variant="success">Job Match Score {readinessScore}%</Badge>
                 </div>
                 <p className="text-sm text-muted-foreground break-all">
-                  {liveHeadline ? `${liveHeadline} • ` : ""}{liveEmail}
+                  {liveEmail}
                 </p>
                 <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground pt-0.5">
                   {liveExperience && (
@@ -700,8 +699,8 @@ export function ProfileForm({
               <Input type="email" {...register("email")} />
             </div>
             <div className="space-y-1.5">
-              <label className="text-sm font-medium">Professional Headline</label>
-              <Input {...register("headline")} />
+              <label className="text-sm font-medium">Phone</label>
+              <Input {...register("phone")} />
             </div>
             <div className="space-y-1.5">
               <label className="text-sm font-medium">Experience</label>
@@ -730,10 +729,6 @@ export function ProfileForm({
                 <option value="60 Days">60 Days</option>
                 <option value="90 Days">90 Days</option>
               </select>
-            </div>
-            <div className="space-y-1.5">
-              <label className="text-sm font-medium">Phone</label>
-              <Input {...register("phone")} />
             </div>
           </div>
 
