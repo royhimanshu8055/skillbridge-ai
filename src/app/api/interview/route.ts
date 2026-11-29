@@ -1,11 +1,13 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { auth } from "@/lib/auth";
-import { prisma } from "@/lib/prisma";
+import { isDatabaseAvailable, prisma } from "@/lib/prisma";
 import {
   chatWithChotaDonAI,
   conductInterviewTurnWithAI,
+  extractSkillsFromText,
   generateInterviewQuestionsWithAI,
+  generateResumeMockTestWithAI,
 } from "@/lib/ai";
 
 const startSchema = z.object({
@@ -18,8 +20,8 @@ const startSchema = z.object({
 const turnSchema = z.object({
   action: z.literal("turn"),
   sessionId: z.string().optional(),
-  roleTitle: z.string().min(2),
-  mode: z.enum(["TECHNICAL", "BEHAVIORAL", "SYSTEM_DESIGN"]),
+  roleTitle: z.string().min(2).optional(),
+  mode: z.enum(["TECHNICAL", "BEHAVIORAL", "SYSTEM_DESIGN"]).default("TECHNICAL"),
   difficulty: z.string().default("Medium"),
   history: z.array(
     z.object({
@@ -42,12 +44,101 @@ const chatSchema = z.object({
   language: z.enum(["hi", "en"]).optional(),
 });
 
+async function loadUserResumeContext(userId: string) {
+  let cvFileName: string | null = null;
+  let skills: string[] = [];
+  let projects: string[] = [];
+  let experience: string[] = [];
+  let roleTitle = "Software Engineer";
+
+  if (!(await isDatabaseAvailable())) {
+    return { cvFileName, skills, projects, experience, roleTitle };
+  }
+
+  try {
+    const [profile, latestResume] = await Promise.all([
+      prisma.studentProfile.findUnique({ where: { userId } }),
+      prisma.resumeAnalysis.findFirst({ where: { userId }, orderBy: { createdAt: "desc" } }),
+    ]);
+
+    cvFileName = profile?.cvFileName ?? latestResume?.fileName ?? null;
+    if (profile?.targetRoles?.length) {
+      roleTitle = profile.targetRoles[0];
+    }
+
+    const parsed = latestResume?.parsedData as
+      | { skills?: string[]; projects?: string[]; experience?: string[] }
+      | null
+      | undefined;
+
+    let cvSkills: string[] = [];
+    if (profile?.cvData && profile.cvData.includes("base64,")) {
+      try {
+        const base64 = profile.cvData.split("base64,")[1];
+        if (base64) {
+          const buffer = Buffer.from(base64, "base64");
+          const { PDFParse } = await import("pdf-parse");
+          const parser = new PDFParse({ data: buffer });
+          const textResult = await parser.getText();
+          await parser.destroy();
+          const rawText = textResult.text?.trim() || "";
+          if (rawText) cvSkills = extractSkillsFromText(rawText);
+        }
+      } catch {
+        // Ignore CV PDF parse failure
+      }
+    }
+
+    const merged = new Map<string, string>();
+    for (const s of [...cvSkills, ...(parsed?.skills ?? []), ...(profile?.skills ?? [])]) {
+      const clean = s.trim();
+      if (clean && !merged.has(clean.toLowerCase())) {
+        merged.set(clean.toLowerCase(), clean);
+      }
+    }
+    skills = Array.from(merged.values());
+    projects = parsed?.projects ?? [];
+    experience = parsed?.experience ?? [];
+  } catch {
+    // Graceful fallback
+  }
+
+  return { cvFileName, skills, projects, experience, roleTitle };
+}
+
+export async function GET() {
+  const session = await auth();
+  if (!session?.user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+
+  const resume = await loadUserResumeContext(session.user.id);
+  return NextResponse.json({
+    cvFileName: resume.cvFileName,
+    skills: resume.skills,
+    projects: resume.projects,
+    roleTitle: resume.roleTitle,
+  });
+}
+
 export async function POST(req: Request) {
   const session = await auth();
   if (!session?.user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   try {
     const body = await req.json();
+
+    if (body?.action === "mock-test") {
+      const resume = await loadUserResumeContext(session.user.id);
+      const roleTitle = typeof body.roleTitle === "string" && body.roleTitle.trim()
+        ? body.roleTitle.trim()
+        : resume.roleTitle;
+      const questions = await generateResumeMockTestWithAI(resume.skills, roleTitle);
+      return NextResponse.json({
+        questions,
+        cvFileName: resume.cvFileName,
+        skills: resume.skills,
+        roleTitle,
+      });
+    }
 
     if (body?.action === "chat") {
       const parsed = chatSchema.safeParse(body);
@@ -57,7 +148,7 @@ export async function POST(req: Request) {
       const result = await chatWithChotaDonAI(
         parsed.data.history,
         session.user.name,
-        parsed.data.language ?? "hi"
+        parsed.data.language ?? "en"
       );
       return NextResponse.json(result);
     }
@@ -68,14 +159,22 @@ export async function POST(req: Request) {
         return NextResponse.json({ error: "Invalid interview turn" }, { status: 400 });
       }
 
+      const resume = await loadUserResumeContext(session.user.id);
+      const effectiveRole = parsed.data.roleTitle || resume.roleTitle;
+
       const result = await conductInterviewTurnWithAI(
-        parsed.data.roleTitle,
+        effectiveRole,
         parsed.data.mode,
         parsed.data.difficulty,
         parsed.data.history,
         parsed.data.finishNow,
         session.user.name,
-        parsed.data.language ?? "hi"
+        parsed.data.language ?? "en",
+        {
+          skills: resume.skills,
+          projects: resume.projects,
+          experience: resume.experience,
+        }
       );
 
       let sessionId = parsed.data.sessionId;
@@ -84,7 +183,7 @@ export async function POST(req: Request) {
           const created = await prisma.interviewSession.create({
             data: {
               userId: session.user.id,
-              roleTitle: parsed.data.roleTitle,
+              roleTitle: effectiveRole,
               mode: parsed.data.mode,
               difficulty: parsed.data.difficulty,
               questions: parsed.data.history as unknown as object,
@@ -108,7 +207,7 @@ export async function POST(req: Request) {
             data: {
               userId: session.user.id,
               action: "Completed AI Mock Interview",
-              details: `${parsed.data.roleTitle} (${result.finalReport?.overallScore ?? 75}%)`,
+              details: `${effectiveRole} (${result.finalReport?.overallScore ?? 75}%)`,
             },
           });
         }

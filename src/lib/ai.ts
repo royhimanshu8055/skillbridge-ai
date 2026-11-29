@@ -551,6 +551,21 @@ export interface InterviewTurnResult {
   };
 }
 
+export interface ResumeContextInput {
+  skills?: string[];
+  projects?: string[];
+  experience?: string[];
+}
+
+export interface MockTestQuestion {
+  id: string;
+  skill: string;
+  question: string;
+  options: string[];
+  correctIndex: number;
+  explanation: string;
+}
+
 export async function conductInterviewTurnWithAI(
   roleTitle: string,
   mode: "TECHNICAL" | "BEHAVIORAL" | "SYSTEM_DESIGN",
@@ -558,21 +573,24 @@ export async function conductInterviewTurnWithAI(
   history: InterviewChatMessage[],
   finishNow = false,
   candidateName = "Candidate",
-  language: "hi" | "en" = "hi"
+  language: "hi" | "en" = "en",
+  resumeContext?: ResumeContextInput
 ): Promise<InterviewTurnResult> {
   const candidateTurns = history.filter((m) => m.role === "candidate").length;
   const maxTurns = 5;
   const shouldFinish = finishNow || candidateTurns >= maxTurns;
   const client = getOpenAIClient();
-  const firstName = candidateName.split(" ")[0] || "दोस्त";
+  const firstName = candidateName.split(" ")[0] || "Candidate";
   const isHindi = language === "hi";
+  const cvSkills = resumeContext?.skills?.slice(0, 6) ?? [];
+  const cvSkillSummary = cvSkills.length > 0 ? cvSkills.join(", ") : "";
 
   const fallbackTurn = (): InterviewTurnResult => {
     if (candidateTurns === 0) {
       return {
         reply: isHindi
-          ? `हाय ${firstName}! मैं छोटा डॉन हूँ, आपकी इंटरव्यूअर। बिलकुल आराम से बात कीजिए, कोई टेंशन नहीं! टेक्निकल सवालों से पहले आप अपने बारे में बताइए — आप क्या पढ़ाई कर रहे हैं और किस तरह के प्रोजेक्ट्स आपको पसंद हैं?`
-          : `Hi ${firstName}! I'm Chota Don. Glad you're here today—take a deep breath, no stress at all! Before we talk tech, tell me a little about yourself. What are you studying, what kind of projects excite you, and how has your week been?`,
+          ? `नमस्ते ${firstName}! मैं आपकी AI इंटरव्यूअर हूँ। ${cvSkillSummary ? `मैंने आपके रिज़्यूमे में ${cvSkillSummary} स्किल्स देखे हैं। ` : ""}शुरुआत करने के लिए, अपने बारे में और अपने रिज़्यूमे के किसी मुख्य प्रोजेक्ट के बारे में बताइए।`
+          : `Hello ${firstName}! Welcome to your ${roleTitle} interview. ${cvSkillSummary ? `I reviewed your resume and noticed skills like ${cvSkillSummary}. ` : ""}To start, please introduce yourself and walk me through one key project from your resume.`,
         isFinished: false,
         isDemoMode: true,
       };
@@ -867,23 +885,27 @@ export async function conductInterviewTurnWithAI(
     if (candidateTurns === 0) {
       return {
         reply: isHindi
-          ? `हाय ${firstName}! मैं छोटा डॉन हूँ, आपकी AI इंटरव्यूअर। बिलकुल आराम से बात कीजिए, कोई टेंशन नहीं! टेक्निकल सवालों से पहले आप अपने बारे में बताइए — आप क्या पढ़ाई कर रहे हैं और किस प्रोजेक्ट पर काम किया है?`
-          : `Hi, ${firstName}! I'm Chota Don, your AI interviewer for this ${roleTitle} (${mode.toLowerCase().replace("_", " ")}) interview. Before we get into the technical questions, please introduce yourself — tell me about your background, skills, and a project you're proud of.`,
+          ? `नमस्ते ${firstName}! मैं आपकी AI इंटरव्यूअर हूँ। ${cvSkillSummary ? `मैंने आपके रिज़्यूमे में ${cvSkillSummary} स्किल्स देखे हैं। ` : ""}शुरुआत करने के लिए, अपने बारे में और अपने रिज़्यूमे के किसी मुख्य प्रोजेक्ट के बारे में बताइए।`
+          : `Hello ${firstName}! Welcome to your ${roleTitle} (${mode.toLowerCase().replace("_", " ")}) interview. ${cvSkillSummary ? `Based on your resume, I see experience with ${cvSkillSummary}. ` : ""}To begin, please introduce yourself and walk me through one key project from your resume.`,
         isFinished: false,
         isDemoMode: false,
       };
     }
+
+    const resumePrompt = cvSkillSummary
+      ? `Candidate Resume Skills: ${cvSkillSummary}.${resumeContext?.projects?.length ? ` Resume Projects: ${resumeContext.projects.slice(0, 3).join("; ")}.` : ""} Tailor your technical and project questions directly to the candidate's resume.`
+      : "";
 
     const completion = await client.chat.completions.create({
       model: process.env.OPENAI_MODEL || "gpt-4o-mini",
       messages: [
         {
           role: "system",
-          content: `You are Chota Don, a warm, empathetic, realistic human female technical interviewer conducting a ${difficulty} ${mode} interview with ${firstName} for a ${roleTitle} role.
+          content: `You are a professional technical interviewer conducting a ${difficulty} ${mode} interview with ${firstName} for a ${roleTitle} role. ${resumePrompt}
 CRITICAL RULES:
-1. ${isHindi ? "Speak in natural, friendly conversational Hindi (Devanagari script, using standard English technical words like API, React, SQL, Cache where natural)." : "Speak in natural, friendly conversational English."}
-2. Sound like a real human having a natural conversation—use warmth, empathy, and casual encouragement.
-3. Listen carefully to ${firstName}'s last answer. NEVER blindly praise a wrong, inaccurate, or vague answer. If it's factually wrong, gently call it out like a human, briefly explain why, and move forward naturally.
+1. ${isHindi ? "Speak in natural, professional conversational Hindi (Devanagari script, using standard English technical words like API, React, SQL, Cache where natural)." : "Speak in natural, professional conversational English."}
+2. Sound realistic and encouraging, like a senior engineer interviewing a candidate.
+3. Listen carefully to ${firstName}'s last answer. NEVER blindly praise a wrong, inaccurate, or vague answer. If it's factually wrong, politely point out the gap and explain briefly.
 4. NEVER repeat a question or topic already asked in the conversation history.
 5. Ask ONE clear question at a time and keep responses under 90 words.`,
         },
@@ -1069,4 +1091,136 @@ export async function chatWithChotaDonAI(
   } catch {
     return await fallbackChat();
   }
+}
+
+
+const RESUME_MCQ_BANK: MockTestQuestion[] = [
+  {
+    id: "mcq-react-1",
+    skill: "React",
+    question: "Why should you avoid mutating React state directly instead of using the state setter?",
+    options: [
+      "React relies on reference/value comparison to detect updates and trigger re-renders",
+      "Direct mutation throws a syntax error in strict TypeScript",
+      "State variables are stored in browser localStorage",
+      "React deletes mutated objects on the next tick",
+    ],
+    correctIndex: 0,
+    explanation: "React compares previous and next state references; mutating in place skips re-rendering.",
+  },
+  {
+    id: "mcq-ts-1",
+    skill: "TypeScript",
+    question: "What is the key difference between `unknown` and `any` in TypeScript?",
+    options: [
+      "`unknown` requires type narrowing before you can access properties or call methods",
+      "`any` is checked at runtime whereas `unknown` is erased",
+      "`unknown` only accepts primitive values",
+      "There is no difference; they are aliases",
+    ],
+    correctIndex: 0,
+    explanation: "`unknown` is type-safe and forces narrowing, while `any` disables type checking.",
+  },
+  {
+    id: "mcq-node-1",
+    skill: "Node.js",
+    question: "How does Node.js handle thousands of concurrent I/O requests on a single thread?",
+    options: [
+      "Using non-blocking async I/O and the event loop",
+      "Spawning a new OS thread for every HTTP request",
+      "Pausing execution until each database query finishes",
+      "Running all JavaScript inside Web Workers",
+    ],
+    correctIndex: 0,
+    explanation: "Node.js delegates I/O to the OS/libuv and processes callbacks via the event loop.",
+  },
+  {
+    id: "mcq-sql-1",
+    skill: "PostgreSQL",
+    question: "Which PostgreSQL command lets you inspect whether a query uses an index or a sequential scan?",
+    options: ["EXPLAIN ANALYZE", "SHOW TABLES", "DESCRIBE QUERY", "CHECK INDEX"],
+    correctIndex: 0,
+    explanation: "`EXPLAIN ANALYZE` executes the query and prints the actual execution plan and timing.",
+  },
+  {
+    id: "mcq-api-1",
+    skill: "REST APIs",
+    question: "Which HTTP status code is most appropriate when a request fails validation on the client payload?",
+    options: ["400 Bad Request", "500 Internal Server Error", "204 No Content", "302 Found"],
+    correctIndex: 0,
+    explanation: "4xx codes represent client errors; 400 indicates malformed or invalid input data.",
+  },
+  {
+    id: "mcq-python-1",
+    skill: "Python",
+    question: "What is the average-case time complexity of looking up a key in a Python `dict`?",
+    options: ["O(1)", "O(log n)", "O(n)", "O(n log n)"],
+    correctIndex: 0,
+    explanation: "Python dictionaries are implemented as hash tables, giving O(1) average lookup.",
+  },
+  {
+    id: "mcq-docker-1",
+    skill: "Docker",
+    question: "What is the main advantage of multi-stage Docker builds for production images?",
+    options: [
+      "Keeps final images small by excluding build tools and dev dependencies",
+      "Automatically deploys containers to Kubernetes",
+      "Replaces the need for a reverse proxy",
+      "Runs containers without a Linux kernel",
+    ],
+    correctIndex: 0,
+    explanation: "Multi-stage builds copy only runtime artifacts into a minimal final image.",
+  },
+  {
+    id: "mcq-dsa-1",
+    skill: "Data Structures",
+    question: "Which data structure is best suited for Breadth-First Search (BFS) on a graph?",
+    options: ["Queue", "Stack", "Min-Heap", "Trie"],
+    correctIndex: 0,
+    explanation: "BFS explores nodes level by level using a FIFO queue.",
+  },
+];
+
+export async function generateResumeMockTestWithAI(
+  skills: string[],
+  roleTitle = "Software Engineer"
+): Promise<MockTestQuestion[]> {
+  const cleanSkills = skills.filter(Boolean).slice(0, 8);
+  const client = getOpenAIClient();
+
+  if (client && cleanSkills.length > 0) {
+    try {
+      const completion = await client.chat.completions.create({
+        model: process.env.OPENAI_MODEL || "gpt-4o-mini",
+        response_format: { type: "json_object" },
+        messages: [
+          {
+            role: "system",
+            content:
+              'Generate 5 practical multiple-choice technical mock test questions tailored to the candidate\'s resume skills. Return strict JSON: { "questions": [{ "id": string, "skill": string, "question": string, "options": [string, string, string, string], "correctIndex": number, "explanation": string }] }.',
+          },
+          {
+            role: "user",
+            content: `Target Role: ${roleTitle}\nResume Skills: ${cleanSkills.join(", ")}`,
+          },
+        ],
+      });
+      const content = completion.choices[0]?.message?.content;
+      if (content) {
+        const parsed = JSON.parse(content) as { questions?: MockTestQuestion[] };
+        if (Array.isArray(parsed.questions) && parsed.questions.length > 0) {
+          return parsed.questions.slice(0, 5);
+        }
+      }
+    } catch {
+      // Fallback to matched MCQ bank below
+    }
+  }
+
+  const lower = cleanSkills.map((s) => s.toLowerCase());
+  const matched = RESUME_MCQ_BANK.filter((q) =>
+    lower.some((s) => s.includes(q.skill.toLowerCase()) || q.skill.toLowerCase().includes(s))
+  );
+  const remaining = RESUME_MCQ_BANK.filter((q) => !matched.includes(q));
+  return [...matched, ...remaining].slice(0, 5);
 }

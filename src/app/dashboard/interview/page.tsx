@@ -1,13 +1,16 @@
 "use client";
 
+import Link from "next/link";
 import { useState, useRef, useEffect } from "react";
 import { toast } from "sonner";
 import {
   AlertTriangle,
+  ArrowRight,
   AudioWaveform,
   Bot,
-  Briefcase,
   CheckCircle2,
+  ClipboardCheck,
+  FileText,
   Flag,
   Loader2,
   Mic,
@@ -32,22 +35,22 @@ interface ChatMessage {
 
 interface FinalReport {
   overallScore: number;
-  technicalScore: number;
-  communicationScore: number;
-  confidenceScore: number;
+  technicalDepth: number;
+  communication: number;
+  problemSolving: number;
   summary: string;
   strengths: string[];
   improvements: string[];
 }
 
-const ROLES = [
-  "Full Stack Engineer",
-  "Backend Engineer",
-  "Frontend Engineer",
-  "AI / ML Engineer",
-  "Data Engineer",
-  "DevOps / Cloud Engineer",
-];
+interface MockQuestion {
+  id: string;
+  skill: string;
+  question: string;
+  options: string[];
+  correctIndex: number;
+  explanation: string;
+}
 
 const MODES = [
   { value: "TECHNICAL", label: "Technical" },
@@ -55,14 +58,17 @@ const MODES = [
   { value: "SYSTEM_DESIGN", label: "System Design" },
 ] as const;
 
-const DIFFICULTIES = ["Easy", "Medium", "Hard"] as const;
-
 export default function InterviewPracticePage() {
-  const [roleTitle, setRoleTitle] = useState("Full Stack Engineer");
-  const [mode, setMode] = useState<(typeof MODES)[number]["value"]>("TECHNICAL");
-  const [difficulty, setDifficulty] = useState<(typeof DIFFICULTIES)[number]>("Medium");
-  const [language, setLanguage] = useState<"en" | "hi">("en");
+  const [tab, setTab] = useState<"INTERVIEW" | "MOCK_TEST">("INTERVIEW");
 
+  // Resume Context
+  const [cvFileName, setCvFileName] = useState<string | null>(null);
+  const [resumeSkills, setResumeSkills] = useState<string[]>([]);
+  const [roleTitle, setRoleTitle] = useState("Software Engineer");
+
+  // AI Interview State
+  const [mode, setMode] = useState<(typeof MODES)[number]["value"]>("TECHNICAL");
+  const [language, setLanguage] = useState<"en" | "hi">("en");
   const [loading, setLoading] = useState(false);
   const [started, setStarted] = useState(false);
   const [sessionId, setSessionId] = useState<string | undefined>(undefined);
@@ -73,10 +79,15 @@ export default function InterviewPracticePage() {
   const [voiceEnabled, setVoiceEnabled] = useState(true);
   const [aiSpeaking, setAiSpeaking] = useState(false);
   const [listening, setListening] = useState(false);
-
   const [aiSubtitle, setAiSubtitle] = useState("");
   const [humanSubtitle, setHumanSubtitle] = useState("");
   const [countdown, setCountdown] = useState<number | null>(null);
+
+  // Mock Test (MCQ) State
+  const [mockLoading, setMockLoading] = useState(false);
+  const [mockQuestions, setMockQuestions] = useState<MockQuestion[]>([]);
+  const [selectedAnswers, setSelectedAnswers] = useState<Record<string, number>>({});
+  const [mockSubmitted, setMockSubmitted] = useState(false);
 
   const recognitionRef = useRef<{ stop: () => void } | null>(null);
   const femaleVoiceRef = useRef<SpeechSynthesisVoice | null>(null);
@@ -84,6 +95,18 @@ export default function InterviewPracticePage() {
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const gapTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const subtitleTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  useEffect(() => {
+    fetch("/api/interview")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (!data) return;
+        setCvFileName(data.cvFileName ?? null);
+        setResumeSkills(Array.isArray(data.skills) ? data.skills : []);
+        if (data.roleTitle) setRoleTitle(data.roleTitle);
+      })
+      .catch(() => {});
+  }, []);
 
   useEffect(() => {
     if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
@@ -314,7 +337,7 @@ export default function InterviewPracticePage() {
           sessionId,
           roleTitle,
           mode,
-          difficulty,
+          difficulty: "Medium",
           history: nextHistory,
           finishNow,
           language,
@@ -434,7 +457,7 @@ export default function InterviewPracticePage() {
           action: "turn",
           roleTitle,
           mode,
-          difficulty,
+          difficulty: "Medium",
           history: [],
           language,
         }),
@@ -453,13 +476,42 @@ export default function InterviewPracticePage() {
     }
   }
 
+  async function generateMockTest() {
+    setMockLoading(true);
+    setMockSubmitted(false);
+    setSelectedAnswers({});
+    try {
+      const res = await fetch("/api/interview", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "mock-test", roleTitle }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        toast.error(data.error || "Could not generate mock test");
+        return;
+      }
+      setMockQuestions(data.questions ?? []);
+      toast.success("Mock test generated from your resume skills");
+    } finally {
+      setMockLoading(false);
+    }
+  }
+
+  const mockCorrectCount = mockQuestions.filter(
+    (q) => selectedAnswers[q.id] === q.correctIndex
+  ).length;
+  const mockScorePct = mockQuestions.length
+    ? Math.round((mockCorrectCount / mockQuestions.length) * 100)
+    : 0;
+
   return (
     <div className="space-y-6 max-w-4xl mx-auto">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">AI Interview Practice</h1>
+          <h1 className="text-2xl font-semibold tracking-tight">AI Interview &amp; Mock Test</h1>
           <p className="text-sm text-muted-foreground mt-0.5">
-            Simulate real technical, behavioral, and system design interviews with live voice or text and instant scoring.
+            Practice live AI interviews and technical mock tests tailored directly to your uploaded resume.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -485,250 +537,383 @@ export default function InterviewPracticePage() {
             {voiceEnabled ? <Volume2 className="h-4 w-4 text-primary" /> : <VolumeX className="h-4 w-4" />}
             {voiceEnabled ? "Voice On" : "Muted"}
           </Button>
-          {started && !finalReport && (
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              disabled={loading || messages.length < 2}
-              onClick={() => sendTurn("", true)}
-            >
-              <Flag className="h-4 w-4 text-amber-500" />
-              End &amp; Evaluate
-            </Button>
-          )}
-          <Button onClick={startInterview} disabled={loading} size="sm">
-            {started ? <RotateCcw className="h-4 w-4" /> : <Sparkles className="h-4 w-4" />}
-            {started ? "New Session" : "Start Interview"}
-          </Button>
         </div>
       </div>
 
-      {/* Session Configuration */}
-      <Card>
-        <CardHeader className="pb-3">
-          <CardTitle className="text-sm flex items-center gap-2">
-            <Briefcase className="h-4 w-4 text-primary" />
-            Interview Setup
-          </CardTitle>
-          <CardDescription>Choose your target role, round type, and difficulty level.</CardDescription>
-        </CardHeader>
-        <CardContent className="grid gap-3 sm:grid-cols-3">
+      {/* Resume Context Banner */}
+      <Card className={cvFileName || resumeSkills.length ? "border-primary/30 bg-primary/5" : "border-dashed"}>
+        <CardContent className="p-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="space-y-1">
-            <label className="text-xs font-medium text-muted-foreground">Target Role</label>
-            <select
-              value={roleTitle}
-              disabled={started && !finalReport}
-              onChange={(e) => setRoleTitle(e.target.value)}
-              className="flex h-9 w-full rounded-lg border border-border bg-background px-3 text-sm disabled:opacity-60"
-            >
-              {ROLES.map((r) => (
-                <option key={r} value={r}>
-                  {r}
-                </option>
-              ))}
-            </select>
+            <div className="flex items-center gap-2 text-sm font-medium">
+              <FileText className="h-4 w-4 text-primary" />
+              {cvFileName ? (
+                <span>
+                  Tailored to your Resume: <span className="text-primary">{cvFileName}</span>
+                </span>
+              ) : resumeSkills.length > 0 ? (
+                <span>Tailored to your {resumeSkills.length} profile skills</span>
+              ) : (
+                <span>Upload your CV in Profile for resume-specific questions</span>
+              )}
+            </div>
+            {resumeSkills.length > 0 && (
+              <div className="flex flex-wrap gap-1.5 pt-1">
+                {resumeSkills.slice(0, 10).map((s) => (
+                  <Badge key={s} variant="secondary" className="text-[11px]">
+                    {s}
+                  </Badge>
+                ))}
+                {resumeSkills.length > 10 && (
+                  <Badge variant="outline" className="text-[11px]">
+                    +{resumeSkills.length - 10} more
+                  </Badge>
+                )}
+              </div>
+            )}
           </div>
-          <div className="space-y-1">
-            <label className="text-xs font-medium text-muted-foreground">Interview Round</label>
-            <select
-              value={mode}
-              disabled={started && !finalReport}
-              onChange={(e) => setMode(e.target.value as (typeof MODES)[number]["value"])}
-              className="flex h-9 w-full rounded-lg border border-border bg-background px-3 text-sm disabled:opacity-60"
-            >
-              {MODES.map((m) => (
-                <option key={m.value} value={m.value}>
-                  {m.label}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div className="space-y-1">
-            <label className="text-xs font-medium text-muted-foreground">Difficulty</label>
-            <select
-              value={difficulty}
-              disabled={started && !finalReport}
-              onChange={(e) => setDifficulty(e.target.value as (typeof DIFFICULTIES)[number])}
-              className="flex h-9 w-full rounded-lg border border-border bg-background px-3 text-sm disabled:opacity-60"
-            >
-              {DIFFICULTIES.map((d) => (
-                <option key={d} value={d}>
-                  {d}
-                </option>
-              ))}
-            </select>
-          </div>
+          <Link href="/dashboard/profile" className="shrink-0">
+            <Button variant="outline" size="sm">
+              {cvFileName ? "Update CV" : "Upload CV"} <ArrowRight className="h-3.5 w-3.5" />
+            </Button>
+          </Link>
         </CardContent>
       </Card>
 
-      {/* Final Evaluation Report */}
-      {finalReport && (
-        <Card className="border-emerald-500/30">
+      {/* Mode Switcher: AI Interview vs Resume Mock Test */}
+      <div className="grid grid-cols-2 gap-1 rounded-xl bg-muted p-1 max-w-md">
+        <button
+          type="button"
+          onClick={() => setTab("INTERVIEW")}
+          className={`flex items-center justify-center gap-2 rounded-lg py-2 text-xs font-medium transition-colors cursor-pointer ${
+            tab === "INTERVIEW"
+              ? "bg-card text-foreground shadow-xs"
+              : "text-muted-foreground hover:text-foreground"
+          }`}
+        >
+          <Bot className="h-4 w-4 text-primary" /> AI Interview (Voice &amp; Text)
+        </button>
+        <button
+          type="button"
+          onClick={() => setTab("MOCK_TEST")}
+          className={`flex items-center justify-center gap-2 rounded-lg py-2 text-xs font-medium transition-colors cursor-pointer ${
+            tab === "MOCK_TEST"
+              ? "bg-card text-foreground shadow-xs"
+              : "text-muted-foreground hover:text-foreground"
+          }`}
+        >
+          <ClipboardCheck className="h-4 w-4 text-primary" /> Resume Mock Test
+        </button>
+      </div>
+
+      {tab === "INTERVIEW" ? (
+        <>
+          {finalReport && (
+            <Card className="border-emerald-500/30">
+              <CardHeader className="flex-row flex-wrap items-center justify-between gap-3">
+                <div>
+                  <CardTitle className="text-lg">Interview Evaluation Report</CardTitle>
+                  <CardDescription>{finalReport.summary}</CardDescription>
+                </div>
+                <Badge variant={finalReport.overallScore >= 75 ? "success" : "warning"} className="text-xs px-3 py-1">
+                  Overall {finalReport.overallScore}/100
+                </Badge>
+              </CardHeader>
+              <CardContent className="space-y-5">
+                <div className="grid gap-3 sm:grid-cols-3">
+                  {[
+                    { label: "Technical Depth", value: finalReport.technicalDepth },
+                    { label: "Communication", value: finalReport.communication },
+                    { label: "Problem Solving", value: finalReport.problemSolving },
+                  ].map((metric) => (
+                    <div key={metric.label} className="rounded-xl border border-border bg-muted/20 p-3 space-y-1.5">
+                      <div className="flex justify-between text-xs">
+                        <span className="text-muted-foreground">{metric.label}</span>
+                        <span className="font-semibold">{metric.value}%</span>
+                      </div>
+                      <Progress value={metric.value} />
+                    </div>
+                  ))}
+                </div>
+
+                <div className="grid gap-4 md:grid-cols-2 text-xs">
+                  <div className="rounded-xl border border-border p-4 space-y-2">
+                    <p className="font-medium text-foreground flex items-center gap-1.5">
+                      <CheckCircle2 className="h-4 w-4 text-emerald-500" /> Key Strengths
+                    </p>
+                    {finalReport.strengths.map((s, i) => (
+                      <p key={i} className="text-muted-foreground">• {s}</p>
+                    ))}
+                  </div>
+                  <div className="rounded-xl border border-border p-4 space-y-2">
+                    <p className="font-medium text-foreground flex items-center gap-1.5">
+                      <AlertTriangle className="h-4 w-4 text-amber-500" /> Areas to Improve
+                    </p>
+                    {finalReport.improvements.map((s, i) => (
+                      <p key={i} className="text-muted-foreground">• {s}</p>
+                    ))}
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          )}
+
+          <Card className="overflow-hidden">
+            <CardHeader className="border-b border-border py-3.5 flex-row flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <Bot className="h-4 w-4 text-primary" />
+                <CardTitle className="text-sm">Resume-Based AI Interviewer</CardTitle>
+              </div>
+              <div className="flex flex-wrap items-center gap-1.5">
+                {MODES.map((m) => (
+                  <button
+                    key={m.value}
+                    type="button"
+                    disabled={started && !finalReport}
+                    onClick={() => setMode(m.value)}
+                    className={`rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors cursor-pointer disabled:opacity-60 ${
+                      mode === m.value
+                        ? "border-primary bg-primary/10 text-primary"
+                        : "border-border text-muted-foreground hover:text-foreground"
+                    }`}
+                  >
+                    {m.label}
+                  </button>
+                ))}
+                {started && !finalReport && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    disabled={loading || messages.length < 2}
+                    onClick={() => sendTurn("", true)}
+                  >
+                    <Flag className="h-3.5 w-3.5 text-amber-500" />
+                    End &amp; Evaluate
+                  </Button>
+                )}
+                {started && (
+                  <Button onClick={startInterview} disabled={loading} variant="outline" size="sm">
+                    <RotateCcw className="h-3.5 w-3.5" />
+                    Restart
+                  </Button>
+                )}
+              </div>
+            </CardHeader>
+
+            <CardContent className="p-6 sm:p-8 flex flex-col items-center space-y-6">
+              <div className="flex flex-col items-center space-y-3 py-1">
+                <div
+                  className={`relative flex h-28 w-28 items-center justify-center rounded-full border-2 transition-all duration-300 ${
+                    aiSpeaking
+                      ? "border-primary bg-primary/15 shadow-[0_0_35px_rgba(37,99,235,0.4)] scale-105"
+                      : loading
+                        ? "border-amber-500/60 bg-amber-500/10"
+                        : listening
+                          ? "border-emerald-500 bg-emerald-500/15 shadow-[0_0_25px_rgba(16,185,129,0.3)]"
+                          : "border-border bg-muted/40"
+                  }`}
+                >
+                  {loading ? (
+                    <Loader2 className="h-10 w-10 animate-spin text-primary" />
+                  ) : aiSpeaking ? (
+                    <AudioWaveform className="h-11 w-11 text-primary animate-pulse" />
+                  ) : (
+                    <Bot className="h-11 w-11 text-primary" />
+                  )}
+                </div>
+                <span className="text-sm font-semibold text-foreground">AI Interviewer</span>
+                <span className="text-xs font-medium text-muted-foreground text-center">
+                  {!started
+                    ? "Questions are automatically tailored to your uploaded CV & skills"
+                    : finalReport
+                      ? "Interview completed — review your evaluation above"
+                      : loading
+                        ? "Evaluating your response..."
+                        : aiSpeaking
+                          ? "Interviewer is speaking..."
+                          : countdown !== null
+                            ? `Mic opens in ${countdown}s...`
+                            : listening
+                              ? "Listening to your answer..."
+                              : "Ready — speak or type your answer below"}
+                </span>
+              </div>
+
+              {started && (
+                <div className="w-full space-y-3">
+                  <div className="rounded-xl border border-border bg-muted/30 p-4 space-y-1.5 min-h-[72px]">
+                    <div className="flex items-center gap-2 text-xs font-medium text-primary">
+                      <Bot className="h-3.5 w-3.5" />
+                      <span>AI Interviewer</span>
+                    </div>
+                    <p className="text-sm leading-relaxed text-foreground">{aiSubtitle}</p>
+                  </div>
+
+                  <div className="rounded-xl border border-border bg-background p-4 space-y-1.5 min-h-[72px]">
+                    <div className="flex items-center gap-2 text-xs font-medium text-emerald-600 dark:text-emerald-400">
+                      <User className="h-3.5 w-3.5" />
+                      <span>Your Response</span>
+                    </div>
+                    <p className="text-sm leading-relaxed text-muted-foreground">{humanSubtitle || "—"}</p>
+                  </div>
+                </div>
+              )}
+
+              {!started ? (
+                <Button type="button" size="lg" onClick={startInterview} disabled={loading} className="rounded-full px-8">
+                  <Sparkles className="h-5 w-5" />
+                  Start Resume Interview
+                </Button>
+              ) : !finalReport ? (
+                <div className="w-full space-y-3">
+                  <div className="flex justify-center">
+                    <Button
+                      type="button"
+                      size="lg"
+                      variant={listening ? "destructive" : "default"}
+                      disabled={loading}
+                      onClick={toggleMic}
+                      className="rounded-full px-8"
+                    >
+                      {listening ? <MicOff className="h-5 w-5" /> : <Mic className="h-5 w-5" />}
+                      {listening ? "Stop & Send" : "Tap to Speak"}
+                    </Button>
+                  </div>
+
+                  <form
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      sendTurn(typedAnswer);
+                    }}
+                    className="flex gap-2"
+                  >
+                    <Input
+                      value={typedAnswer}
+                      onChange={(e) => setTypedAnswer(e.target.value)}
+                      placeholder="Or type your interview answer here..."
+                      disabled={loading}
+                    />
+                    <Button type="submit" variant="outline" disabled={loading || typedAnswer.trim().length < 2}>
+                      <Send className="h-4 w-4" />
+                      Send
+                    </Button>
+                  </form>
+                </div>
+              ) : null}
+            </CardContent>
+          </Card>
+        </>
+      ) : (
+        <Card>
           <CardHeader className="flex-row flex-wrap items-center justify-between gap-3">
             <div>
-              <CardTitle className="text-lg">Interview Evaluation Report</CardTitle>
-              <CardDescription>{finalReport.summary}</CardDescription>
+              <CardTitle className="text-base flex items-center gap-2">
+                <ClipboardCheck className="h-4 w-4 text-primary" />
+                Resume-Based Technical Mock Test
+              </CardTitle>
+              <CardDescription>
+                5 multiple-choice questions generated from the skills detected in your resume.
+              </CardDescription>
             </div>
-            <Badge variant={finalReport.overallScore >= 75 ? "success" : "warning"} className="text-xs px-3 py-1">
-              Overall {finalReport.overallScore}/100
-            </Badge>
+            <Button onClick={generateMockTest} disabled={mockLoading} size="sm">
+              {mockLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
+              {mockQuestions.length ? "New Mock Test" : "Generate Mock Test"}
+            </Button>
           </CardHeader>
           <CardContent className="space-y-5">
-            <div className="grid gap-3 sm:grid-cols-3">
-              {[
-                { label: "Technical Accuracy", value: finalReport.technicalScore },
-                { label: "Communication", value: finalReport.communicationScore },
-                { label: "Confidence", value: finalReport.confidenceScore },
-              ].map((metric) => (
-                <div key={metric.label} className="rounded-xl border border-border bg-muted/20 p-3 space-y-1.5">
-                  <div className="flex justify-between text-xs">
-                    <span className="text-muted-foreground">{metric.label}</span>
-                    <span className="font-semibold">{metric.value}%</span>
+            {mockQuestions.length === 0 ? (
+              <div className="rounded-xl border border-dashed border-border p-8 text-center space-y-3">
+                <ClipboardCheck className="h-8 w-8 text-primary mx-auto" />
+                <p className="text-sm font-medium">Test your resume skills under interview conditions</p>
+                <p className="text-xs text-muted-foreground max-w-md mx-auto">
+                  Click <span className="text-foreground font-medium">Generate Mock Test</span> to get 5 questions based on your CV skills.
+                </p>
+                <Button onClick={generateMockTest} disabled={mockLoading}>
+                  {mockLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
+                  Generate Mock Test
+                </Button>
+              </div>
+            ) : (
+              <>
+                {mockSubmitted && (
+                  <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/5 p-4 flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <p className="text-sm font-semibold">
+                        Mock Test Score: {mockCorrectCount}/{mockQuestions.length} ({mockScorePct}%)
+                      </p>
+                      <p className="text-xs text-muted-foreground">
+                        Review explanations below for each skill tested.
+                      </p>
+                    </div>
+                    <Badge variant={mockScorePct >= 60 ? "success" : "warning"}>
+                      {mockScorePct >= 80 ? "Strong" : mockScorePct >= 60 ? "Good" : "Needs Review"}
+                    </Badge>
                   </div>
-                  <Progress value={metric.value} />
-                </div>
-              ))}
-            </div>
+                )}
 
-            <div className="grid gap-4 md:grid-cols-2 text-xs">
-              <div className="rounded-xl border border-border p-4 space-y-2">
-                <p className="font-medium text-foreground flex items-center gap-1.5">
-                  <CheckCircle2 className="h-4 w-4 text-emerald-500" /> Key Strengths
-                </p>
-                {finalReport.strengths.map((s, i) => (
-                  <p key={i} className="text-muted-foreground">• {s}</p>
-                ))}
-              </div>
-              <div className="rounded-xl border border-border p-4 space-y-2">
-                <p className="font-medium text-foreground flex items-center gap-1.5">
-                  <AlertTriangle className="h-4 w-4 text-amber-500" /> Areas to Improve
-                </p>
-                {finalReport.improvements.map((s, i) => (
-                  <p key={i} className="text-muted-foreground">• {s}</p>
-                ))}
-              </div>
-            </div>
+                <div className="space-y-4">
+                  {mockQuestions.map((q, qIdx) => {
+                    const chosen = selectedAnswers[q.id];
+                    return (
+                      <div key={q.id} className="rounded-xl border border-border p-4 space-y-3">
+                        <div className="flex items-start justify-between gap-2">
+                          <p className="text-sm font-medium">
+                            {qIdx + 1}. {q.question}
+                          </p>
+                          <Badge variant="secondary" className="shrink-0 text-[10px]">
+                            {q.skill}
+                          </Badge>
+                        </div>
+
+                        <div className="grid gap-2">
+                          {q.options.map((opt, optIdx) => {
+                            const isSelected = chosen === optIdx;
+                            const isCorrect = q.correctIndex === optIdx;
+                            let style = "border-border hover:bg-muted/40";
+                            if (mockSubmitted) {
+                              if (isCorrect) style = "border-emerald-500 bg-emerald-500/10 text-emerald-500";
+                              else if (isSelected) style = "border-red-500 bg-red-500/10 text-red-500";
+                            } else if (isSelected) {
+                              style = "border-primary bg-primary/10 text-primary";
+                            }
+                            return (
+                              <button
+                                key={optIdx}
+                                type="button"
+                                disabled={mockSubmitted}
+                                onClick={() => setSelectedAnswers((prev) => ({ ...prev, [q.id]: optIdx }))}
+                                className={`text-left rounded-lg border px-3 py-2 text-xs transition-colors cursor-pointer disabled:cursor-default ${style}`}
+                              >
+                                {opt}
+                              </button>
+                            );
+                          })}
+                        </div>
+
+                        {mockSubmitted && (
+                          <p className="text-xs text-muted-foreground rounded-lg bg-muted/40 px-3 py-2">
+                            <span className="font-medium text-foreground">Explanation:</span> {q.explanation}
+                          </p>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+
+                {!mockSubmitted && (
+                  <Button
+                    onClick={() => setMockSubmitted(true)}
+                    disabled={Object.keys(selectedAnswers).length < mockQuestions.length}
+                    className="w-full"
+                  >
+                    Submit Mock Test ({Object.keys(selectedAnswers).length}/{mockQuestions.length} answered)
+                  </Button>
+                )}
+              </>
+            )}
           </CardContent>
         </Card>
       )}
-
-      {/* Live Interview Studio */}
-      <Card className="overflow-hidden">
-        <CardHeader className="border-b border-border py-3.5 flex-row items-center justify-between">
-          <CardTitle className="text-sm flex items-center gap-2">
-            <Bot className="h-4 w-4 text-primary" />
-            AI Technical Interviewer
-          </CardTitle>
-          {started && (
-            <Badge variant="secondary" className="text-xs">
-              {roleTitle} • {difficulty}
-            </Badge>
-          )}
-        </CardHeader>
-
-        <CardContent className="p-6 sm:p-8 flex flex-col items-center space-y-6">
-          <div className="flex flex-col items-center space-y-3 py-1">
-            <div
-              className={`relative flex h-28 w-28 items-center justify-center rounded-full border-2 transition-all duration-300 ${
-                aiSpeaking
-                  ? "border-primary bg-primary/15 shadow-[0_0_35px_rgba(37,99,235,0.4)] scale-105"
-                  : loading
-                    ? "border-amber-500/60 bg-amber-500/10"
-                    : listening
-                      ? "border-emerald-500 bg-emerald-500/15 shadow-[0_0_25px_rgba(16,185,129,0.3)]"
-                      : "border-border bg-muted/40"
-              }`}
-            >
-              {loading ? (
-                <Loader2 className="h-10 w-10 animate-spin text-primary" />
-              ) : aiSpeaking ? (
-                <AudioWaveform className="h-11 w-11 text-primary animate-pulse" />
-              ) : (
-                <Bot className="h-11 w-11 text-primary" />
-              )}
-            </div>
-            <span className="text-sm font-semibold text-foreground">AI Interviewer</span>
-            <span className="text-xs font-medium text-muted-foreground">
-              {!started
-                ? "Configure your round above and click Start Mock Interview"
-                : finalReport
-                  ? "Interview completed — review your evaluation above"
-                  : loading
-                    ? "Evaluating your response..."
-                    : aiSpeaking
-                      ? "Interviewer is speaking..."
-                      : countdown !== null
-                        ? `Mic opens in ${countdown}s...`
-                        : listening
-                          ? "Listening to your answer..."
-                          : "Ready — speak or type your answer below"}
-            </span>
-          </div>
-
-          {started && (
-            <div className="w-full space-y-3">
-              <div className="rounded-xl border border-border bg-muted/30 p-4 space-y-1.5 min-h-[72px]">
-                <div className="flex items-center gap-2 text-xs font-medium text-primary">
-                  <Bot className="h-3.5 w-3.5" />
-                  <span>AI Interviewer</span>
-                </div>
-                <p className="text-sm leading-relaxed text-foreground">{aiSubtitle}</p>
-              </div>
-
-              <div className="rounded-xl border border-border bg-background p-4 space-y-1.5 min-h-[72px]">
-                <div className="flex items-center gap-2 text-xs font-medium text-emerald-600 dark:text-emerald-400">
-                  <User className="h-3.5 w-3.5" />
-                  <span>Your Response</span>
-                </div>
-                <p className="text-sm leading-relaxed text-muted-foreground">{humanSubtitle || "—"}</p>
-              </div>
-            </div>
-          )}
-
-          {!started ? (
-            <Button type="button" size="lg" onClick={startInterview} disabled={loading} className="rounded-full px-8">
-              <Sparkles className="h-5 w-5" />
-              Start Mock Interview
-            </Button>
-          ) : !finalReport ? (
-            <div className="w-full space-y-3">
-              <div className="flex justify-center">
-                <Button
-                  type="button"
-                  size="lg"
-                  variant={listening ? "destructive" : "default"}
-                  disabled={loading}
-                  onClick={toggleMic}
-                  className="rounded-full px-8"
-                >
-                  {listening ? <MicOff className="h-5 w-5" /> : <Mic className="h-5 w-5" />}
-                  {listening ? "Stop & Send" : "Tap to Speak"}
-                </Button>
-              </div>
-
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  sendTurn(typedAnswer);
-                }}
-                className="flex gap-2"
-              >
-                <Input
-                  value={typedAnswer}
-                  onChange={(e) => setTypedAnswer(e.target.value)}
-                  placeholder="Or type your interview answer here..."
-                  disabled={loading}
-                />
-                <Button type="submit" variant="outline" disabled={loading || typedAnswer.trim().length < 2}>
-                  <Send className="h-4 w-4" />
-                  Send
-                </Button>
-              </form>
-            </div>
-          ) : null}
-        </CardContent>
-      </Card>
     </div>
   );
 }
