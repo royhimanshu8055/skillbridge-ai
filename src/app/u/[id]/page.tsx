@@ -4,18 +4,22 @@ import {
   Briefcase,
   CheckCircle2,
   Clock,
+  Code2,
   Download,
   ExternalLink,
   Globe,
   Mail,
   MapPin,
   Phone,
+  Sparkles,
+  Target,
 } from "lucide-react";
 import { isDatabaseAvailable, prisma } from "@/lib/prisma";
 import { Logo } from "@/components/ui/logo";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Progress } from "@/components/ui/progress";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
 
 export const dynamic = "force-dynamic";
@@ -256,38 +260,134 @@ export default async function PublicProfilePage({
 
         {/* Skills & Preferred Roles */}
         <div className="grid gap-6 md:grid-cols-2">
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-base">Verified Skills</CardTitle>
+          <Card className="relative overflow-hidden">
+            <CardHeader className="border-b border-border/60 pb-4 flex-row items-center justify-between space-y-0">
+              <CardTitle className="text-base flex items-center gap-2">
+                <span className="flex h-7 w-7 items-center justify-center rounded-md bg-primary/10 text-primary">
+                  <Code2 className="h-4 w-4" />
+                </span>
+                Verified Skills
+              </CardTitle>
+              <Badge variant="secondary">{skills.length} Skills</Badge>
             </CardHeader>
-            <CardContent className="flex flex-wrap gap-2">
+            <CardContent className="pt-5 space-y-4">
               {skills.length > 0 ? (
-                skills.map((s) => (
-                  <Badge key={s} variant="secondary">
-                    {s}
-                  </Badge>
-                ))
+                (() => {
+                  const categories: { label: string; dot: string; match: (s: string) => boolean }[] = [
+                    {
+                      label: "Frontend & UI",
+                      dot: "bg-blue-500",
+                      match: (s) => /^(react|next\.?js|angular|vue|html|css|tailwind|figma)/i.test(s),
+                    },
+                    {
+                      label: "Backend & Databases",
+                      dot: "bg-emerald-500",
+                      match: (s) =>
+                        /^(node|express|django|flask|fastapi|spring|sql|postgres|mysql|mongo|redis|prisma|firebase|supabase|graphql|rest|microservices)/i.test(
+                          s
+                        ),
+                    },
+                    {
+                      label: "Languages & CS Core",
+                      dot: "bg-amber-500",
+                      match: (s) =>
+                        /^(typescript|javascript|python|java|c\+\+|c#|c|go|rust|data structures|algorithms|oop|dbms|operating systems|computer networks|system design)/i.test(
+                          s
+                        ),
+                    },
+                    {
+                      label: "Cloud, DevOps & AI",
+                      dot: "bg-purple-500",
+                      match: () => true,
+                    },
+                  ];
+
+                  const assigned = new Set<string>();
+                  const groups = categories
+                    .map((cat) => {
+                      const items = skills.filter((sk) => {
+                        if (assigned.has(sk)) return false;
+                        if (cat.match(sk)) {
+                          assigned.add(sk);
+                          return true;
+                        }
+                        return false;
+                      });
+                      return { ...cat, items };
+                    })
+                    .filter((g) => g.items.length > 0);
+
+                  return groups.map((group) => (
+                    <div key={group.label} className="space-y-2">
+                      <div className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
+                        <span className={`h-2 w-2 rounded-full ${group.dot}`} />
+                        <span>{group.label}</span>
+                      </div>
+                      <div className="flex flex-wrap gap-1.5">
+                        {group.items.map((s) => (
+                          <span
+                            key={s}
+                            className="inline-flex items-center rounded-md border border-border bg-muted/40 px-2.5 py-1 text-xs font-medium text-foreground transition-colors hover:border-primary/40 hover:bg-primary/5"
+                          >
+                            {s}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  ));
+                })()
               ) : (
                 <p className="text-sm text-muted-foreground">No skills listed yet.</p>
               )}
             </CardContent>
           </Card>
 
-          <Card>
-            <CardHeader className="flex-row items-center justify-between space-y-0">
-              <CardTitle className="text-base">Preferred Roles</CardTitle>
-              <Badge variant="outline">Readiness {readinessScore}%</Badge>
+          <Card className="relative overflow-hidden flex flex-col justify-between">
+            <CardHeader className="border-b border-border/60 pb-4 flex-row items-center justify-between space-y-0">
+              <CardTitle className="text-base flex items-center gap-2">
+                <span className="flex h-7 w-7 items-center justify-center rounded-md bg-emerald-500/10 text-emerald-500">
+                  <Target className="h-4 w-4" />
+                </span>
+                Preferred Roles
+              </CardTitle>
+              <Badge variant={readinessScore >= 75 ? "success" : "secondary"} className="gap-1">
+                <Sparkles className="h-3 w-3" /> Readiness {readinessScore}%
+              </Badge>
             </CardHeader>
-            <CardContent className="flex flex-wrap gap-2 pt-3">
-              {targetRoles.length > 0 ? (
-                targetRoles.map((r) => (
-                  <Badge key={r} variant="default">
-                    {r}
-                  </Badge>
-                ))
-              ) : (
-                <p className="text-sm text-muted-foreground">Open to relevant engineering roles.</p>
-              )}
+            <CardContent className="pt-5 space-y-5 flex-1 flex flex-col justify-between">
+              <div className="space-y-2.5">
+                {targetRoles.length > 0 ? (
+                  <div className="grid gap-2">
+                    {targetRoles.map((r) => (
+                      <div
+                        key={r}
+                        className="flex items-center justify-between rounded-lg border border-primary/20 bg-primary/5 px-3.5 py-2.5"
+                      >
+                        <div className="flex items-center gap-2.5">
+                          <Briefcase className="h-4 w-4 text-primary shrink-0" />
+                          <span className="text-sm font-medium text-foreground">{r}</span>
+                        </div>
+                        <Badge variant="outline" className="text-[11px]">
+                          Target
+                        </Badge>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-sm text-muted-foreground">Open to relevant engineering roles.</p>
+                )}
+              </div>
+
+              <div className="rounded-lg border border-border bg-muted/30 p-3.5 space-y-2">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="text-muted-foreground font-medium">Career Readiness Index</span>
+                  <span className="font-semibold text-foreground">{readinessScore}%</span>
+                </div>
+                <Progress value={readinessScore} />
+                <p className="text-[11px] text-muted-foreground">
+                  Calculated from verified skills, CV completeness, and role alignment.
+                </p>
+              </div>
             </CardContent>
           </Card>
         </div>
