@@ -5,11 +5,13 @@ import bcrypt from "bcryptjs";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { demoUsersStore } from "@/lib/demo-store";
+import { verifyAndConsumeEmailOtp } from "@/lib/otp-store";
 import type { Role } from "@prisma/client";
 
 const loginSchema = z.object({
   email: z.string().email(),
-  password: z.string().min(6),
+  password: z.string().min(6).optional(),
+  otp: z.string().regex(/^\d{6}$/).optional(),
 });
 
 const DEMO_FALLBACK_USERS: Record<
@@ -45,6 +47,7 @@ const providers = [
     credentials: {
       email: { label: "Email", type: "email" },
       password: { label: "Password", type: "password" },
+      otp: { label: "OTP", type: "text" },
     },
     async authorize(credentials) {
       const parsed = loginSchema.safeParse(credentials);
@@ -52,6 +55,35 @@ const providers = [
 
       const email = parsed.data.email.toLowerCase().trim();
       const password = parsed.data.password;
+      const otp = parsed.data.otp;
+
+      if (!password && !otp) return null;
+
+      if (otp) {
+        const validOtp = await verifyAndConsumeEmailOtp(`login:${email}`, otp);
+        if (!validOtp) return null;
+
+        try {
+          const user = await prisma.user.findUnique({
+            where: { email },
+            select: { id: true, name: true, email: true, role: true, isActive: true, collegeId: true, image: true },
+          });
+          if (!user || !user.isActive) return null;
+          return user;
+        } catch {
+          const registeredDemo = demoUsersStore.get(email);
+          if (registeredDemo) {
+            return {
+              id: registeredDemo.id,
+              name: registeredDemo.name,
+              email: registeredDemo.email,
+              role: registeredDemo.role,
+              collegeId: registeredDemo.collegeId,
+            };
+          }
+          return null;
+        }
+      }
 
       try {
         const user = await prisma.user.findUnique({
@@ -68,7 +100,7 @@ const providers = [
           },
         });
 
-        if (!user || !user.passwordHash || !user.isActive) return null;
+        if (!user || !user.passwordHash || !user.isActive || !password) return null;
 
         const isValid = await bcrypt.compare(password, user.passwordHash);
         if (!isValid) return null;
@@ -88,7 +120,7 @@ const providers = [
           return demoUser;
         }
         const registeredDemo = demoUsersStore.get(email);
-        if (registeredDemo) {
+        if (registeredDemo && password) {
           const valid = await bcrypt.compare(password, registeredDemo.passwordHash);
           if (valid) {
             return {
