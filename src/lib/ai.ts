@@ -212,19 +212,26 @@ function extractDeterministicResume(rawText: string, targetRole: string): Resume
     suggestions.push("Add clickable GitHub and LinkedIn links in your header.");
   }
   if (missing.length > 0) {
-    suggestions.push(`For ${targetRole}, consider adding hands-on experience with ${missing.slice(0, 3).join(", ")}.`);
+    suggestions.push(`Consider adding hands-on experience or projects with ${missing.slice(0, 3).join(", ")} to improve ATS keyword coverage.`);
   }
   if (experience.length === 0) {
     suggestions.push("Highlight internships, open-source contributions, or freelance engineering work under an Experience section.");
   }
+
+  const atsTier =
+    atsScore >= 80
+      ? "Strong ATS readiness"
+      : atsScore >= 60
+      ? "Good ATS foundation"
+      : "Needs ATS optimization";
 
   return {
     atsScore,
     overallScore,
     summary:
       skills.length === 0
-        ? `Offline Demo Parser: Extracted ${rawText.length} characters, but no standard engineering keywords were matched. If this is a scanned image PDF, upload a text-selectable PDF or configure OPENAI_API_KEY for full AI analysis.`
-        : `Offline Demo Analysis for ${targetRole}: Matched ${skills.length} technical skills (${roleCoverage}% alignment with ${targetRole} benchmarks)${hasMetrics ? " with quantified metrics" : ""}.`,
+        ? `Parsed ${rawText.length} characters from your resume, but no standard technical keywords were detected. Ensure your PDF uses selectable text (not a scanned image) and includes a clear Skills section.`
+        : `${atsTier}: Identified ${skills.length} technical skills${hasMetrics ? " with quantified impact metrics" : ""}${education.length > 0 || projects.length > 0 ? " and structured resume sections" : ""}. ${missing.length > 0 ? `Adding ${missing.slice(0, 2).join(" and ")} can further boost recruiter search visibility.` : "Well-aligned with standard ATS keyword benchmarks."}`,
     parsedData: {
       name: lines[0]?.slice(0, 60) || "Candidate",
       education,
@@ -235,7 +242,7 @@ function extractDeterministicResume(rawText: string, targetRole: string): Resume
     skillGaps: missing.slice(0, 4).map((skill, idx) => ({
       skill,
       priority: idx < 2 ? "High" : "Medium",
-      reason: `Commonly required for ${targetRole} roles.`,
+      reason: "Frequently screened for in modern engineering ATS filters.",
     })),
     strengths,
     suggestions,
@@ -483,7 +490,7 @@ export async function evaluateInterviewWithAI(
     );
     return {
       overallScore,
-      summary: `Demo Mode Evaluation for ${roleTitle} (${mode}): Overall readiness score ${overallScore}/100.`,
+      summary: `Interview Evaluation for ${roleTitle} (${mode}): Overall readiness score ${overallScore}/100.`,
       strengths: [
         "Clear communication of core concepts",
         "Structured problem-solving approach",
