@@ -33,18 +33,13 @@ export default function SignupPage() {
   const {
     register,
     handleSubmit,
-    watch,
     formState: { errors },
   } = useForm<SignupValues>({
     resolver: zodResolver(signupSchema),
     defaultValues: {
       role: "STUDENT",
-      branch: "CSE",
-      graduationYear: "2026",
     },
   });
-
-  const selectedRole = watch("role");
 
   async function onSubmit(values: SignupValues) {
     setLoading(true);
@@ -106,8 +101,8 @@ export default function SignupPage() {
                     {...register("role")}
                     className="flex h-9 w-full rounded-lg border border-border bg-background px-3 text-sm"
                   >
-                    <option value="STUDENT">Job Seeker / Candidate</option>
-                    <option value="OFFICER">Recruiter / Hiring Manager</option>
+                    <option value="STUDENT">Looking for Job &amp; Opportunities</option>
+                    <option value="OFFICER">Recruiter</option>
                   </select>
                 </div>
 
@@ -115,34 +110,17 @@ export default function SignupPage() {
                   <label className="text-sm font-medium" htmlFor="name">
                     Full Name
                   </label>
-                  <Input id="name" placeholder="Aarav Sharma" {...register("name")} />
+                  <Input id="name" placeholder="Your full name" {...register("name")} />
                   {errors.name && <p className="text-xs text-red-500">{errors.name.message}</p>}
                 </div>
 
                 <div className="space-y-1.5">
                   <label className="text-sm font-medium" htmlFor="email">
-                    College Email
+                    Email
                   </label>
-                  <Input id="email" type="email" placeholder="aarav@college.edu.in" {...register("email")} />
+                  <Input id="email" type="email" placeholder="you@example.com" {...register("email")} />
                   {errors.email && <p className="text-xs text-red-500">{errors.email.message}</p>}
                 </div>
-
-                {selectedRole === "STUDENT" && (
-                  <div className="grid grid-cols-2 gap-3">
-                    <div className="space-y-1.5">
-                      <label className="text-sm font-medium" htmlFor="branch">
-                        Branch
-                      </label>
-                      <Input id="branch" placeholder="CSE" {...register("branch")} />
-                    </div>
-                    <div className="space-y-1.5">
-                      <label className="text-sm font-medium" htmlFor="gradYear">
-                        Grad Year
-                      </label>
-                      <Input id="gradYear" type="number" placeholder="2026" {...register("graduationYear")} />
-                    </div>
-                  </div>
-                )}
 
                 <div className="space-y-1.5">
                   <label className="text-sm font-medium" htmlFor="password">
