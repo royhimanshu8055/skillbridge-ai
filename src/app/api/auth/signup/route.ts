@@ -3,11 +3,13 @@ import bcrypt from "bcryptjs";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { demoUsersStore } from "@/lib/demo-store";
+import { verifyAndConsumeEmailOtp } from "@/lib/otp-store";
 
 const signupSchema = z.object({
   name: z.string().min(2, "Name must be at least 2 characters"),
   email: z.string().email("Invalid email address"),
   password: z.string().min(8, "Password must be at least 8 characters"),
+  otp: z.string().regex(/^\d{6}$/, "Enter a valid 6-digit verification OTP"),
   role: z.enum(["STUDENT", "OFFICER"]).default("STUDENT"),
   branch: z.string().optional(),
   graduationYear: z.coerce.number().int().min(2024).max(2032).optional(),
@@ -30,6 +32,14 @@ export async function POST(req: Request) {
   }
 
   const email = parsed.data.email.toLowerCase().trim();
+  const isOtpValid = await verifyAndConsumeEmailOtp(email, parsed.data.otp);
+  if (!isOtpValid) {
+    return NextResponse.json(
+      { error: "Invalid or expired verification OTP. Please request a new code." },
+      { status: 400 }
+    );
+  }
+
   const passwordHash = await bcrypt.hash(parsed.data.password, 10);
 
   try {
