@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useForm } from "react-hook-form";
 import { useRouter } from "next/navigation";
@@ -175,6 +175,8 @@ export function ProfileForm({
   const [targetRoles, setTargetRoles] = useState<string[]>(initialValues.targetRoles);
   const [roleInput, setRoleInput] = useState("");
   const [showLocDropdown, setShowLocDropdown] = useState(false);
+  const [pinSuggestions, setPinSuggestions] = useState<string[]>([]);
+  const [pinLoading, setPinLoading] = useState(false);
 
   const { register, handleSubmit, setValue, watch } = useForm<ProfileFormValues>({
     defaultValues: initialValues,
@@ -189,6 +191,37 @@ export function ProfileForm({
   const liveGithub = watch("githubUrl");
   const liveLinkedin = watch("linkedinUrl");
   const livePortfolio = watch("portfolioUrl");
+
+  useEffect(() => {
+    const trimmed = (liveLocation || "").trim();
+    if (!/^\d{6}$/.test(trimmed)) {
+      setPinSuggestions([]);
+      setPinLoading(false);
+      return;
+    }
+
+    let cancelled = false;
+    setPinLoading(true);
+    setShowLocDropdown(true);
+
+    fetch(`/api/location/pincode?pin=${trimmed}`)
+      .then((res) => res.json())
+      .then((data) => {
+        if (!cancelled) {
+          setPinSuggestions(Array.isArray(data.suggestions) ? data.suggestions : []);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setPinSuggestions([]);
+      })
+      .finally(() => {
+        if (!cancelled) setPinLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [liveLocation]);
 
   const initials = liveName
     .split(" ")
@@ -705,7 +738,7 @@ export function ProfileForm({
           </div>
 
           <div className="space-y-1.5 relative">
-            <label className="text-sm font-medium">Current Location</label>
+            <label className="text-sm font-medium">Current Location (City, State or 6-digit PIN)</label>
             <Input
               autoComplete="off"
               {...register("location")}
@@ -713,32 +746,60 @@ export function ProfileForm({
               onBlur={() => setTimeout(() => setShowLocDropdown(false), 150)}
             />
             {showLocDropdown && (
-              <div className="absolute z-30 left-0 right-0 mt-1 max-h-52 overflow-y-auto rounded-lg border border-border bg-card shadow-lg py-1">
-                {INDIA_CITY_STATES.filter((loc) =>
-                  !liveLocation
-                    ? true
-                    : loc.toLowerCase().includes(liveLocation.toLowerCase())
-                ).map((loc) => (
-                  <button
-                    key={loc}
-                    type="button"
-                    onMouseDown={(e) => {
-                      e.preventDefault();
-                      setValue("location", loc);
-                      setShowLocDropdown(false);
-                    }}
-                    className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm hover:bg-muted transition-colors cursor-pointer"
-                  >
-                    <MapPin className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
-                    <span>{loc}</span>
-                  </button>
-                ))}
-                {liveLocation &&
+              <div className="absolute z-30 left-0 right-0 mt-1 max-h-56 overflow-y-auto rounded-lg border border-border bg-card shadow-lg py-1">
+                {pinLoading && (
+                  <div className="flex items-center gap-2 px-3 py-2 text-xs text-muted-foreground">
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    Looking up PIN code...
+                  </div>
+                )}
+                {!pinLoading &&
+                  pinSuggestions.map((loc) => (
+                    <button
+                      key={loc}
+                      type="button"
+                      onMouseDown={(e) => {
+                        e.preventDefault();
+                        setValue("location", loc);
+                        setShowLocDropdown(false);
+                      }}
+                      className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm hover:bg-muted transition-colors cursor-pointer"
+                    >
+                      <MapPin className="h-3.5 w-3.5 text-primary shrink-0" />
+                      <span>{loc}</span>
+                    </button>
+                  ))}
+                {!pinLoading &&
+                  pinSuggestions.length === 0 &&
+                  INDIA_CITY_STATES.filter((loc) =>
+                    !liveLocation
+                      ? true
+                      : loc.toLowerCase().includes(liveLocation.toLowerCase())
+                  ).map((loc) => (
+                    <button
+                      key={loc}
+                      type="button"
+                      onMouseDown={(e) => {
+                        e.preventDefault();
+                        setValue("location", loc);
+                        setShowLocDropdown(false);
+                      }}
+                      className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm hover:bg-muted transition-colors cursor-pointer"
+                    >
+                      <MapPin className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
+                      <span>{loc}</span>
+                    </button>
+                  ))}
+                {!pinLoading &&
+                  pinSuggestions.length === 0 &&
+                  liveLocation &&
                   INDIA_CITY_STATES.filter((loc) =>
                     loc.toLowerCase().includes(liveLocation.toLowerCase())
                   ).length === 0 && (
                     <div className="px-3 py-2 text-xs text-muted-foreground">
-                      Using custom location: &ldquo;{liveLocation}&rdquo;
+                      {/^\d{6}$/.test(liveLocation.trim())
+                        ? `No area found for PIN ${liveLocation.trim()}`
+                        : `Using custom location: "${liveLocation}"`}
                     </div>
                   )}
               </div>
