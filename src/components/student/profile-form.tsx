@@ -55,6 +55,31 @@ export interface ProfileFormValues {
   cvData: string | null;
 }
 
+const POPULAR_COMPANIES = [
+  "Google",
+  "Microsoft",
+  "Amazon",
+  "TCS",
+  "Airtel",
+  "Infosys",
+  "Wipro",
+  "Accenture",
+  "Flipkart",
+  "Razorpay",
+  "Reliance Jio",
+  "Swiggy",
+  "Zomato",
+  "Zoho Corp",
+  "Paytm",
+  "CRED",
+  "Atlassian",
+  "IBM",
+  "Capgemini",
+  "Cognizant",
+  "Deloitte",
+  "Tech Mahindra",
+];
+
 const INDIA_CITY_STATES = [
   "Bengaluru, Karnataka",
   "Hyderabad, Telangana",
@@ -801,7 +826,12 @@ export function ProfileForm({
             <div className="grid gap-4 sm:grid-cols-2 rounded-lg border border-border bg-muted/20 p-4">
               <div className="space-y-1.5">
                 <label className="text-sm font-medium">Current / Last Company Name</label>
-                <Input {...register("companyName")} />
+                <Input list="popular-companies" {...register("companyName")} />
+                <datalist id="popular-companies">
+                  {POPULAR_COMPANIES.map((c) => (
+                    <option key={c} value={c} />
+                  ))}
+                </datalist>
               </div>
               <div className="space-y-1.5">
                 <label className="text-sm font-medium">Role / Designation</label>
