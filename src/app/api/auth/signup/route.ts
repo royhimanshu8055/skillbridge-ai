@@ -50,10 +50,12 @@ export async function POST(req: Request) {
                 create: {
                   branch: parsed.data.branch || "CSE",
                   graduationYear: parsed.data.graduationYear || 2026,
-                  skills: ["JavaScript", "React", "SQL"],
-                  targetRoles: ["Software Engineer"],
-                  profileCompletion: 45,
-                  careerReadinessScore: 55,
+                  skills: [],
+                  targetRoles: [],
+                  experienceLevel: "",
+                  noticePeriod: "",
+                  profileCompletion: 15,
+                  careerReadinessScore: 20,
                 },
               },
             }

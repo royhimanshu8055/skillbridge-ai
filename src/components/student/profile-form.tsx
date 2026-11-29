@@ -389,17 +389,21 @@ export function ProfileForm({
                   <Badge variant="success">Job Match Score {readinessScore}%</Badge>
                 </div>
                 <p className="text-sm text-muted-foreground">
-                  {liveHeadline} • {liveEmail}
+                  {liveHeadline ? `${liveHeadline} • ` : ""}{liveEmail}
                 </p>
                 <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground pt-0.5">
-                  <span className="inline-flex items-center gap-1">
-                    <Briefcase className="h-3.5 w-3.5" />
-                    {liveExperience}
-                  </span>
-                  <span className="inline-flex items-center gap-1">
-                    <Clock className="h-3.5 w-3.5" />
-                    Notice: {liveNotice}
-                  </span>
+                  {liveExperience && (
+                    <span className="inline-flex items-center gap-1">
+                      <Briefcase className="h-3.5 w-3.5" />
+                      {liveExperience}
+                    </span>
+                  )}
+                  {liveNotice && (
+                    <span className="inline-flex items-center gap-1">
+                      <Clock className="h-3.5 w-3.5" />
+                      Notice: {liveNotice}
+                    </span>
+                  )}
                   {liveLocation && (
                     <span className="inline-flex items-center gap-1">
                       <MapPin className="h-3.5 w-3.5" />
@@ -573,6 +577,7 @@ export function ProfileForm({
                 {...register("experienceLevel")}
                 className="flex h-9 w-full rounded-lg border border-border bg-background px-3 text-sm"
               >
+                <option value="">Select Experience</option>
                 <option value="Fresher">Fresher</option>
                 <option value="0-1 Years">0-1 Years</option>
                 <option value="1-3 Years">1-3 Years</option>
@@ -586,6 +591,7 @@ export function ProfileForm({
                 {...register("noticePeriod")}
                 className="flex h-9 w-full rounded-lg border border-border bg-background px-3 text-sm"
               >
+                <option value="">Select Notice Period</option>
                 <option value="Immediate">Immediate</option>
                 <option value="15 Days">15 Days</option>
                 <option value="30 Days">30 Days</option>
