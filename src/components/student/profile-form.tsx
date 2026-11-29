@@ -52,6 +52,37 @@ export interface ProfileFormValues {
   cvData: string | null;
 }
 
+const INDIA_CITY_STATES = [
+  "Bengaluru, Karnataka",
+  "Hyderabad, Telangana",
+  "Pune, Maharashtra",
+  "Mumbai, Maharashtra",
+  "New Delhi, Delhi",
+  "Noida, Uttar Pradesh",
+  "Gurugram, Haryana",
+  "Chennai, Tamil Nadu",
+  "Kolkata, West Bengal",
+  "Ahmedabad, Gujarat",
+  "Jaipur, Rajasthan",
+  "Chandigarh, Chandigarh",
+  "Lucknow, Uttar Pradesh",
+  "Patna, Bihar",
+  "Ranchi, Jharkhand",
+  "Indore, Madhya Pradesh",
+  "Bhopal, Madhya Pradesh",
+  "Kochi, Kerala",
+  "Thiruvananthapuram, Kerala",
+  "Coimbatore, Tamil Nadu",
+  "Bhubaneswar, Odisha",
+  "Surat, Gujarat",
+  "Vadodara, Gujarat",
+  "Nagpur, Maharashtra",
+  "Visakhapatnam, Andhra Pradesh",
+  "Guwahati, Assam",
+  "Dehradun, Uttarakhand",
+  "Remote, India",
+];
+
 function resizeImageToDataUrl(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -143,6 +174,7 @@ export function ProfileForm({
   const [skillInput, setSkillInput] = useState("");
   const [targetRoles, setTargetRoles] = useState<string[]>(initialValues.targetRoles);
   const [roleInput, setRoleInput] = useState("");
+  const [showLocDropdown, setShowLocDropdown] = useState(false);
 
   const { register, handleSubmit, setValue, watch } = useForm<ProfileFormValues>({
     defaultValues: initialValues,
@@ -672,9 +704,45 @@ export function ProfileForm({
             </div>
           </div>
 
-          <div className="space-y-1.5">
+          <div className="space-y-1.5 relative">
             <label className="text-sm font-medium">Current Location</label>
-            <Input {...register("location")} />
+            <Input
+              autoComplete="off"
+              {...register("location")}
+              onFocus={() => setShowLocDropdown(true)}
+              onBlur={() => setTimeout(() => setShowLocDropdown(false), 150)}
+            />
+            {showLocDropdown && (
+              <div className="absolute z-30 left-0 right-0 mt-1 max-h-52 overflow-y-auto rounded-lg border border-border bg-card shadow-lg py-1">
+                {INDIA_CITY_STATES.filter((loc) =>
+                  !liveLocation
+                    ? true
+                    : loc.toLowerCase().includes(liveLocation.toLowerCase())
+                ).map((loc) => (
+                  <button
+                    key={loc}
+                    type="button"
+                    onMouseDown={(e) => {
+                      e.preventDefault();
+                      setValue("location", loc);
+                      setShowLocDropdown(false);
+                    }}
+                    className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm hover:bg-muted transition-colors cursor-pointer"
+                  >
+                    <MapPin className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
+                    <span>{loc}</span>
+                  </button>
+                ))}
+                {liveLocation &&
+                  INDIA_CITY_STATES.filter((loc) =>
+                    loc.toLowerCase().includes(liveLocation.toLowerCase())
+                  ).length === 0 && (
+                    <div className="px-3 py-2 text-xs text-muted-foreground">
+                      Using custom location: &ldquo;{liveLocation}&rdquo;
+                    </div>
+                  )}
+              </div>
+            )}
           </div>
         </CardContent>
       </Card>
