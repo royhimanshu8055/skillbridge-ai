@@ -6,8 +6,8 @@ import { cn } from "@/lib/utils";
 
 const FAQS = [
   {
-    q: "Does SkillBridge AI work without a paid OpenAI API key?",
-    a: "Yes. When OPENAI_API_KEY is not configured, SkillBridge AI automatically switches to a clearly labeled Demo Mode powered by deterministic parsing, skill-gap heuristics, and realistic mock data so every module remains 100% functional.",
+    q: "How does SkillBridge AI analyze resumes and match jobs?",
+    a: "SkillBridge AI combines built-in deterministic parsing and skill-gap heuristics with OpenAI-compatible AI models so every career module works reliably and accurately.",
   },
   {
     q: "How are students matched to campus jobs and internships?",

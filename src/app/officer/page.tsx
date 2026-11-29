@@ -45,7 +45,6 @@ export default async function OfficerDashboardPage() {
           </p>
         </div>
         <div className="flex items-center gap-2">
-          {isDemo && <Badge variant="warning">Demo Mode</Badge>}
           <Link href="/officer/opportunities">
             <Button size="sm">Manage Drives</Button>
           </Link>

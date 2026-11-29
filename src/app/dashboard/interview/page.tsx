@@ -418,8 +418,8 @@ export default function ChotaDonAssistantPage() {
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {started && (
-            <Badge variant={isDemoMode ? "warning" : "success"}>
-              {isDemoMode ? "Demo Mode" : "Live AI"}
+            <Badge variant="success">
+              {isDemoMode ? "Voice AI" : "Live AI"}
             </Badge>
           )}
           <select

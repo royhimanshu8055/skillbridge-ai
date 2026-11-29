@@ -143,7 +143,7 @@ export default function LoginPage() {
                   <span className="w-full border-t border-border" />
                 </div>
                 <div className="relative flex justify-center text-xs uppercase">
-                  <span className="bg-card px-2 text-muted-foreground">Instant Demo Access</span>
+                  <span className="bg-card px-2 text-muted-foreground">Quick Access</span>
                 </div>
               </div>
 
@@ -156,8 +156,8 @@ export default function LoginPage() {
                   onClick={() => handleDemoLogin("aarav.sharma@nitb.edu.in", "/dashboard")}
                 >
                   <GraduationCap className="h-4 w-4 text-primary" />
-                  <span className="flex-1 text-left">Demo Student (Aarav Sharma)</span>
-                  <span className="text-xs text-muted-foreground">CSE</span>
+                  <span className="flex-1 text-left">Job Seeker (Aarav Sharma)</span>
+                  <span className="text-xs text-muted-foreground">Candidate</span>
                 </Button>
                 <Button
                   type="button"
@@ -167,8 +167,8 @@ export default function LoginPage() {
                   onClick={() => handleDemoLogin("officer@nitb.edu.in", "/officer")}
                 >
                   <Building2 className="h-4 w-4 text-emerald-600" />
-                  <span className="flex-1 text-left">Demo Placement Officer</span>
-                  <span className="text-xs text-muted-foreground">NITB</span>
+                  <span className="flex-1 text-left">Recruiter Console</span>
+                  <span className="text-xs text-muted-foreground">Hiring</span>
                 </Button>
                 <Button
                   type="button"
@@ -178,8 +178,8 @@ export default function LoginPage() {
                   onClick={() => handleDemoLogin("admin@skillbridge.ai", "/admin")}
                 >
                   <ShieldCheck className="h-4 w-4 text-amber-600" />
-                  <span className="flex-1 text-left">Demo Super Admin</span>
-                  <span className="text-xs text-muted-foreground">Platform</span>
+                  <span className="flex-1 text-left">Platform Admin</span>
+                  <span className="text-xs text-muted-foreground">Admin</span>
                 </Button>
               </div>
             </CardContent>

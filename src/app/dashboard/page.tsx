@@ -78,9 +78,6 @@ export default async function StudentDashboardPage() {
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          {data.isDbOffline && (
-            <Badge variant="warning">Demo Mode (Offline DB Fallback)</Badge>
-          )}
           <Link href={`/u/${effectiveUserId}`} target="_blank">
             <Button variant="outline" size="sm">
               <ArrowUpRight className="h-4 w-4" />

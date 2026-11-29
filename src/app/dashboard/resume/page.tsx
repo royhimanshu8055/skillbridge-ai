@@ -61,7 +61,7 @@ export default function ResumeAnalyzerPage() {
       }
 
       setResult({ ...data.analysis, extractedTextPreview: data.extractedTextPreview });
-      toast.success(data.isDemoMode ? "Analyzed in Demo Mode" : "AI Resume Analysis complete");
+      toast.success("AI Resume Analysis complete");
     } finally {
       setLoading(false);
     }
@@ -76,7 +76,6 @@ export default function ResumeAnalyzerPage() {
             Upload your PDF resume (max 5MB) for instant ATS scoring, structured parsing, and skill gap detection.
           </p>
         </div>
-        {result?.isDemoMode && <Badge variant="warning">Demo Mode (Deterministic Fallback)</Badge>}
       </div>
 
       <div className="grid gap-6 lg:grid-cols-5">

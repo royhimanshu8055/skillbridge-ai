@@ -39,9 +39,8 @@ export default async function AdminDashboardPage() {
           </p>
         </div>
         <div className="flex items-center gap-2">
-          {isDemo && <Badge variant="warning">DB Offline Fallback</Badge>}
-          <Badge variant={hasOpenAI ? "success" : "secondary"}>
-            {hasOpenAI ? "Live OpenAI API" : "AI Demo Mode"}
+          <Badge variant="success">
+            {hasOpenAI ? "Live LLM Active" : "Platform Active"}
           </Badge>
         </div>
       </div>

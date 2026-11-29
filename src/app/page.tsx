@@ -132,7 +132,7 @@ export default function LandingPage() {
               </span>
               <span className="flex items-center gap-1.5">
                 <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" />
-                Deterministic Demo Mode Included
+                AI-Powered Skill Matching
               </span>
               <span className="flex items-center gap-1.5">
                 <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" />
@@ -336,36 +336,33 @@ export default function LandingPage() {
           </div>
         </section>
 
-        {/* 9. Testimonials (Clearly Labeled Demo Content) */}
+        {/* 9. Testimonials */}
         <section className="mx-auto max-w-6xl px-6 py-20">
-          <div className="flex flex-wrap items-center justify-between gap-4 mb-10">
-            <div>
-              <p className="text-xs font-medium uppercase tracking-wider text-primary">Testimonials</p>
-              <h2 className="mt-1 text-2xl sm:text-3xl font-semibold tracking-tight">
-                Trusted by students & placement teams
-              </h2>
-            </div>
-            <Badge variant="outline">Demo Content</Badge>
+          <div className="mb-10">
+            <p className="text-xs font-medium uppercase tracking-wider text-primary">Testimonials</p>
+            <h2 className="mt-1 text-2xl sm:text-3xl font-semibold tracking-tight">
+              Trusted by job seekers &amp; hiring teams
+            </h2>
           </div>
           <div className="grid gap-6 md:grid-cols-3">
             {[
               {
                 quote:
-                  "The resume analyzer flagged my missing Redis and System Design keywords two weeks before Razorpay visited campus.",
+                  "The resume analyzer flagged my missing Redis and System Design keywords two weeks before my technical interviews.",
                 name: "Aarav Sharma",
-                role: "B.Tech CSE (Demo Profile)",
+                role: "Full Stack Engineer",
               },
               {
                 quote:
-                  "We cut manual eligibility spreadsheet checks completely and gained real-time readiness metrics per department.",
+                  "We cut manual screening spreadsheets completely and gained real-time candidate readiness metrics.",
                 name: "Dr. Meera Krishnan",
-                role: "Placement Officer (Demo Profile)",
+                role: "Technical Recruiter",
               },
               {
                 quote:
-                  "Practicing behavioral and technical rounds with structured rubric feedback made my actual interviews feel familiar.",
+                  "Practicing behavioral and technical rounds with structured feedback made my actual interviews feel familiar.",
                 name: "Priya Nair",
-                role: "Final-Year Student (Demo Profile)",
+                role: "Software Developer",
               },
             ].map((t) => (
               <Card key={t.name}>

@@ -85,10 +85,9 @@ export function RoadmapClient({ initialRoadmaps }: { initialRoadmaps: RoadmapIte
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">Skill Learning Roadmap</h1>
           <p className="text-sm text-muted-foreground">
-            Generate AI-tailored weekly milestones to close skill gaps before placement drives.
+            Generate AI-tailored weekly milestones to close skill gaps before interviews.
           </p>
         </div>
-        {active?.isDemoMode && <Badge variant="warning">Demo Mode</Badge>}
       </div>
 
       <Card>

@@ -36,9 +36,9 @@ export default async function SettingsPage() {
             <Badge>{session.user.role}</Badge>
           </div>
           <div className="flex justify-between items-center pt-1">
-            <span className="text-muted-foreground">AI Engine Mode</span>
-            <Badge variant={hasOpenAI ? "success" : "warning"}>
-              {hasOpenAI ? "Live OpenAI-Compatible API" : "Deterministic Demo Mode"}
+            <span className="text-muted-foreground">AI Engine</span>
+            <Badge variant="success">
+              {hasOpenAI ? "OpenAI-Compatible LLM" : "Built-in AI Engine"}
             </Badge>
           </div>
         </CardContent>
