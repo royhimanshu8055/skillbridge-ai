@@ -24,7 +24,6 @@ export default async function StudentDashboardLayout({
   const session = await auth();
   if (!session?.user) redirect("/login");
 
-  let effectiveUserId = session.user.id;
   let userName = session.user.name;
   let userImage: string | null = session.user.image ?? null;
 
@@ -33,14 +32,13 @@ export default async function StudentDashboardLayout({
       const dbUser =
         (await prisma.user.findUnique({
           where: { id: session.user.id },
-          select: { id: true, name: true, image: true },
+          select: { name: true, image: true },
         })) ??
         (await prisma.user.findUnique({
           where: { email: session.user.email.toLowerCase() },
-          select: { id: true, name: true, image: true },
+          select: { name: true, image: true },
         }));
       if (dbUser) {
-        effectiveUserId = dbUser.id;
         userName = dbUser.name;
         userImage = dbUser.image;
       }
@@ -49,15 +47,9 @@ export default async function StudentDashboardLayout({
     }
   }
 
-  const navWithPublicProfile: NavItem[] = [
-    ...STUDENT_NAV.slice(0, 2),
-    { label: "Public Profile", href: `/u/${effectiveUserId}`, iconName: "profile" },
-    ...STUDENT_NAV.slice(2),
-  ];
-
   return (
     <AppShell
-      navItems={navWithPublicProfile}
+      navItems={STUDENT_NAV}
       portalTitle="Student Career Workspace"
       user={{
         name: userName,
