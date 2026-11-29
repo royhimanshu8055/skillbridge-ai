@@ -414,16 +414,17 @@ export function ProfileForm({
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2">
-              <Link href={`/u/${userId}`} target="_blank">
-                <Button type="button" variant="outline" size="sm">
-                  <Eye className="h-3.5 w-3.5" /> View Public Profile
+            <div className="grid grid-cols-2 sm:flex sm:items-center sm:justify-end gap-2 shrink-0">
+              <Link href={`/u/${userId}`} target="_blank" className="w-full sm:w-auto">
+                <Button type="button" variant="outline" size="sm" className="w-full sm:w-auto">
+                  <Eye className="h-3.5 w-3.5" /> Public Profile
                 </Button>
               </Link>
               <Button
                 type="button"
                 variant="outline"
                 size="sm"
+                className="w-full sm:w-auto"
                 onClick={() => {
                   const url = `${window.location.origin}/u/${userId}`;
                   navigator.clipboard.writeText(url);
@@ -435,14 +436,20 @@ export function ProfileForm({
               {avatar && (
                 <Button
                   type="button"
-                  variant="ghost"
+                  variant="outline"
                   size="sm"
+                  className="w-full sm:w-auto"
                   onClick={() => setAvatar(null)}
                 >
                   <Trash2 className="h-3.5 w-3.5" /> Remove Photo
                 </Button>
               )}
-              <Button type="submit" size="sm" disabled={saving}>
+              <Button
+                type="submit"
+                size="sm"
+                disabled={saving}
+                className={avatar ? "w-full sm:w-auto" : "col-span-2 sm:w-auto"}
+              >
                 {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
                 Save Profile
               </Button>
