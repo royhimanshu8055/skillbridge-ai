@@ -187,6 +187,9 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         token.role = (user as { role?: Role }).role ?? "STUDENT";
         token.collegeId = (user as { collegeId?: string | null }).collegeId ?? null;
       }
+      if (typeof token.picture === "string" && token.picture.length > 512) {
+        delete token.picture;
+      }
       return token;
     },
     async session({ session, token }) {
