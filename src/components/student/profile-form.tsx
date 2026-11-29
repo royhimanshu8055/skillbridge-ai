@@ -1,0 +1,717 @@
+"use client";
+
+import { useRef, useState } from "react";
+import Link from "next/link";
+import { useForm } from "react-hook-form";
+import { useRouter } from "next/navigation";
+import { toast } from "sonner";
+import {
+  Briefcase,
+  Camera,
+  Clock,
+  Copy,
+  Download,
+  Eye,
+  ExternalLink,
+  FileText,
+  Globe,
+  ImagePlus,
+  Loader2,
+  MapPin,
+  Plus,
+  Save,
+  Sparkles,
+  Trash2,
+  Upload,
+  X,
+} from "lucide-react";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Badge } from "@/components/ui/badge";
+import { Progress } from "@/components/ui/progress";
+
+export interface ProfileFormValues {
+  name: string;
+  email: string;
+  image: string | null;
+  headline: string;
+  experienceLevel: string;
+  noticePeriod: string;
+  phone: string;
+  location: string;
+  bio: string;
+  skills: string[];
+  targetRoles: string[];
+  githubUrl: string;
+  linkedinUrl: string;
+  portfolioUrl: string;
+  coverImage: string | null;
+  cvFileName: string | null;
+  cvData: string | null;
+}
+
+function resizeImageToDataUrl(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const size = 256;
+        const canvas = document.createElement("canvas");
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext("2d");
+        if (!ctx) return reject(new Error("Canvas unavailable"));
+
+        const minSide = Math.min(img.width, img.height);
+        const sx = (img.width - minSide) / 2;
+        const sy = (img.height - minSide) / 2;
+        ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
+        resolve(canvas.toDataURL("image/jpeg", 0.85));
+      };
+      img.onerror = () => reject(new Error("Invalid image file"));
+      img.src = String(reader.result);
+    };
+    reader.onerror = () => reject(new Error("Failed to read file"));
+    reader.readAsDataURL(file);
+  });
+}
+
+function resizeCoverToDataUrl(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const targetW = 1200;
+        const targetH = 320;
+        const canvas = document.createElement("canvas");
+        canvas.width = targetW;
+        canvas.height = targetH;
+        const ctx = canvas.getContext("2d");
+        if (!ctx) return reject(new Error("Canvas unavailable"));
+
+        const scale = Math.max(targetW / img.width, targetH / img.height);
+        const drawW = img.width * scale;
+        const drawH = img.height * scale;
+        const dx = (targetW - drawW) / 2;
+        const dy = (targetH - drawH) / 2;
+        ctx.drawImage(img, dx, dy, drawW, drawH);
+        resolve(canvas.toDataURL("image/jpeg", 0.85));
+      };
+      img.onerror = () => reject(new Error("Invalid image file"));
+      img.src = String(reader.result);
+    };
+    reader.onerror = () => reject(new Error("Failed to read file"));
+    reader.readAsDataURL(file);
+  });
+}
+
+export function ProfileForm({
+  userId,
+  initialValues,
+  initialCompletion,
+  readinessScore,
+}: {
+  userId: string;
+  initialValues: ProfileFormValues;
+  initialCompletion: number;
+  readinessScore: number;
+}) {
+  const router = useRouter();
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const coverInputRef = useRef<HTMLInputElement | null>(null);
+  const cvInputRef = useRef<HTMLInputElement | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [parsingCv, setParsingCv] = useState(false);
+  const [avatar, setAvatar] = useState<string | null>(initialValues.image);
+  const [coverImage, setCoverImage] = useState<string | null>(initialValues.coverImage);
+  const [cvFileName, setCvFileName] = useState<string | null>(initialValues.cvFileName);
+  const [cvData, setCvData] = useState<string | null>(initialValues.cvData);
+  const [completion, setCompletion] = useState(initialCompletion);
+
+  const [skills, setSkills] = useState<string[]>(initialValues.skills);
+  const [skillInput, setSkillInput] = useState("");
+  const [targetRoles, setTargetRoles] = useState<string[]>(initialValues.targetRoles);
+  const [roleInput, setRoleInput] = useState("");
+
+  const { register, handleSubmit, setValue, watch } = useForm<ProfileFormValues>({
+    defaultValues: initialValues,
+  });
+
+  const liveName = watch("name") || initialValues.name;
+  const liveEmail = watch("email") || initialValues.email;
+  const liveHeadline = watch("headline") || initialValues.headline;
+  const liveExperience = watch("experienceLevel") || initialValues.experienceLevel;
+  const liveNotice = watch("noticePeriod") || initialValues.noticePeriod;
+  const liveLocation = watch("location");
+  const liveGithub = watch("githubUrl");
+  const liveLinkedin = watch("linkedinUrl");
+  const livePortfolio = watch("portfolioUrl");
+
+  const initials = liveName
+    .split(" ")
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((n) => n[0]?.toUpperCase())
+    .join("");
+
+  async function handleAvatarChange(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (!file.type.startsWith("image/")) {
+      toast.error("Please select an image file (JPG, PNG, or WebP).");
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      toast.error("Image must be smaller than 5MB.");
+      return;
+    }
+    try {
+      const dataUrl = await resizeImageToDataUrl(file);
+      setAvatar(dataUrl);
+      toast.success("Photo updated — click Save Profile to store permanently.");
+    } catch {
+      toast.error("Could not process that image.");
+    }
+  }
+
+  async function handleCoverChange(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (!file.type.startsWith("image/")) {
+      toast.error("Please select an image file (JPG, PNG, or WebP).");
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      toast.error("Cover image must be smaller than 5MB.");
+      return;
+    }
+    try {
+      const dataUrl = await resizeCoverToDataUrl(file);
+      setCoverImage(dataUrl);
+      toast.success("Cover image updated — click Save Profile to store permanently.");
+    } catch {
+      toast.error("Could not process that cover image.");
+    }
+  }
+
+  async function handleCvChange(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (file.type !== "application/pdf" && !file.name.toLowerCase().endsWith(".pdf")) {
+      toast.error("Please upload a PDF file for your CV.");
+      return;
+    }
+    if (file.size > 2.5 * 1024 * 1024) {
+      toast.error("CV PDF must be 2.5MB or smaller.");
+      return;
+    }
+
+    const dataUrl = await new Promise<string>((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result));
+      reader.onerror = () => reject(new Error("Failed to read CV file"));
+      reader.readAsDataURL(file);
+    }).catch(() => {
+      toast.error("Failed to read CV file.");
+      return null;
+    });
+
+    if (!dataUrl) return;
+    setCvFileName(file.name);
+    setCvData(dataUrl);
+
+    // Automatically fetch & auto-fill profile fields from the uploaded CV
+    setParsingCv(true);
+    try {
+      const formData = new FormData();
+      formData.append("file", file);
+      const res = await fetch("/api/profile/parse-cv", {
+        method: "POST",
+        body: formData,
+      });
+      const data = await res.json();
+      if (res.ok && data.extracted) {
+        const ex = data.extracted;
+        if (ex.name) setValue("name", ex.name);
+        if (ex.email && !watch("email")) setValue("email", ex.email);
+        if (ex.phone) setValue("phone", ex.phone);
+        if (ex.headline) setValue("headline", ex.headline);
+        if (ex.summary) setValue("bio", ex.summary);
+        if (ex.githubUrl) setValue("githubUrl", ex.githubUrl);
+        if (ex.linkedinUrl) setValue("linkedinUrl", ex.linkedinUrl);
+        if (Array.isArray(ex.skills) && ex.skills.length > 0) {
+          setSkills((prev) => Array.from(new Set([...prev, ...ex.skills])));
+        }
+        toast.success(`Fetched profile, summary & ${ex.skills?.length || 0} skills from ${file.name}! Click Save Profile to keep.`);
+      } else {
+        toast.info(`Attached ${file.name} — click Save Profile to store.`);
+      }
+    } catch {
+      toast.info(`Attached ${file.name} — click Save Profile to store.`);
+    } finally {
+      setParsingCv(false);
+    }
+  }
+
+  function addSkill() {
+    const val = skillInput.trim();
+    if (!val) return;
+    if (!skills.some((s) => s.toLowerCase() === val.toLowerCase())) {
+      setSkills((prev) => [...prev, val]);
+    }
+    setSkillInput("");
+  }
+
+  function addRole() {
+    const val = roleInput.trim();
+    if (!val) return;
+    if (!targetRoles.some((r) => r.toLowerCase() === val.toLowerCase())) {
+      setTargetRoles((prev) => [...prev, val]);
+    }
+    setRoleInput("");
+  }
+
+  async function onSubmit(values: ProfileFormValues) {
+    setSaving(true);
+    try {
+      const res = await fetch("/api/profile", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: values.name,
+          email: values.email,
+          image: avatar,
+          headline: values.headline,
+          experienceLevel: values.experienceLevel,
+          noticePeriod: values.noticePeriod,
+          phone: values.phone,
+          location: values.location,
+          bio: values.bio,
+          skills,
+          targetRoles,
+          githubUrl: values.githubUrl,
+          linkedinUrl: values.linkedinUrl,
+          portfolioUrl: values.portfolioUrl,
+          coverImage,
+          cvFileName,
+          cvData,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        toast.error(data.error || "Failed to update profile");
+        return;
+      }
+      const nextComp = data.profile?.profileCompletion ?? completion;
+      setCompletion(nextComp);
+      toast.success(`All profile changes saved permanently (${nextComp}% complete)`);
+      router.refresh();
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
+      {/* Professional Header Card */}
+      <Card className="overflow-hidden">
+        <div className="relative h-36 sm:h-44 bg-gradient-to-r from-primary/20 via-primary/10 to-emerald-500/10 border-b border-border overflow-hidden">
+          {coverImage && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={coverImage} alt="Profile cover" className="h-full w-full object-cover" />
+          )}
+          <div className="absolute top-3 right-3 flex items-center gap-2">
+            {coverImage && (
+              <Button
+                type="button"
+                size="sm"
+                variant="secondary"
+                className="h-8 bg-background/80 backdrop-blur-sm"
+                onClick={() => setCoverImage(null)}
+              >
+                <Trash2 className="h-3.5 w-3.5" /> Remove Cover
+              </Button>
+            )}
+            <Button
+              type="button"
+              size="sm"
+              variant="secondary"
+              className="h-8 bg-background/80 backdrop-blur-sm"
+              onClick={() => coverInputRef.current?.click()}
+            >
+              <ImagePlus className="h-3.5 w-3.5" /> {coverImage ? "Change Cover" : "Add Cover"}
+            </Button>
+            <input
+              ref={coverInputRef}
+              type="file"
+              accept="image/*"
+              onChange={handleCoverChange}
+              className="hidden"
+            />
+          </div>
+        </div>
+        <CardContent className="px-6 pb-6">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 -mt-12">
+            <div className="flex flex-col sm:flex-row sm:items-end gap-4">
+              <div className="relative group">
+                <div className="h-24 w-24 rounded-full border-4 border-card bg-primary/10 overflow-hidden flex items-center justify-center shadow-sm">
+                  {avatar ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={avatar} alt={liveName} className="h-full w-full object-cover" />
+                  ) : (
+                    <span className="text-2xl font-semibold text-primary">{initials || "U"}</span>
+                  )}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => fileInputRef.current?.click()}
+                  title="Upload profile photo"
+                  className="absolute bottom-0 right-0 flex h-8 w-8 items-center justify-center rounded-full border border-border bg-card text-foreground shadow-sm hover:bg-muted transition-colors cursor-pointer"
+                >
+                  <Camera className="h-4 w-4" />
+                </button>
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="image/*"
+                  onChange={handleAvatarChange}
+                  className="hidden"
+                />
+              </div>
+
+              <div className="space-y-1 pt-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h2 className="text-xl font-semibold tracking-tight">{liveName}</h2>
+                  <Badge variant="success">Job Match Score {readinessScore}%</Badge>
+                </div>
+                <p className="text-sm text-muted-foreground">
+                  {liveHeadline} • {liveEmail}
+                </p>
+                <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground pt-0.5">
+                  <span className="inline-flex items-center gap-1">
+                    <Briefcase className="h-3.5 w-3.5" />
+                    {liveExperience}
+                  </span>
+                  <span className="inline-flex items-center gap-1">
+                    <Clock className="h-3.5 w-3.5" />
+                    Notice: {liveNotice}
+                  </span>
+                  {liveLocation && (
+                    <span className="inline-flex items-center gap-1">
+                      <MapPin className="h-3.5 w-3.5" />
+                      {liveLocation}
+                    </span>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <Link href={`/u/${userId}`} target="_blank">
+                <Button type="button" variant="outline" size="sm">
+                  <Eye className="h-3.5 w-3.5" /> View Public Profile
+                </Button>
+              </Link>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  const url = `${window.location.origin}/u/${userId}`;
+                  navigator.clipboard.writeText(url);
+                  toast.success("Public profile link copied!");
+                }}
+              >
+                <Copy className="h-3.5 w-3.5" /> Copy Link
+              </Button>
+              {avatar && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setAvatar(null)}
+                >
+                  <Trash2 className="h-3.5 w-3.5" /> Remove Photo
+                </Button>
+              )}
+              <Button type="submit" size="sm" disabled={saving}>
+                {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
+                Save Profile
+              </Button>
+            </div>
+          </div>
+
+          <div className="mt-5 grid gap-4 sm:grid-cols-2 items-center pt-4 border-t border-border">
+            <div className="space-y-1.5">
+              <div className="flex justify-between text-xs">
+                <span className="text-muted-foreground">Profile Completeness</span>
+                <span className="font-medium">{completion}%</span>
+              </div>
+              <Progress value={completion} />
+            </div>
+            <div className="flex flex-wrap sm:justify-end gap-2">
+              {liveGithub && (
+                <a href={liveGithub} target="_blank" rel="noreferrer">
+                  <Badge variant="outline" className="gap-1 hover:bg-muted">
+                    GitHub <ExternalLink className="h-3 w-3" />
+                  </Badge>
+                </a>
+              )}
+              {liveLinkedin && (
+                <a href={liveLinkedin} target="_blank" rel="noreferrer">
+                  <Badge variant="outline" className="gap-1 hover:bg-muted">
+                    LinkedIn <ExternalLink className="h-3 w-3" />
+                  </Badge>
+                </a>
+              )}
+              {livePortfolio && (
+                <a href={livePortfolio} target="_blank" rel="noreferrer">
+                  <Badge variant="outline" className="gap-1 hover:bg-muted">
+                    <Globe className="h-3 w-3" /> Portfolio
+                  </Badge>
+                </a>
+              )}
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* CV / Resume Upload (At the Top for Quick Auto-Fill) */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base flex items-center gap-2">
+            <Sparkles className="h-4 w-4 text-primary" />
+            CV / Resume Document (Auto-Fill)
+          </CardTitle>
+          <CardDescription>
+            Upload your PDF CV (max 2.5MB) to automatically fetch your name, email, phone, links, and skills.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="flex flex-wrap items-center justify-between gap-4">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+              {parsingCv ? <Loader2 className="h-5 w-5 animate-spin" /> : <FileText className="h-5 w-5" />}
+            </div>
+            <div className="min-w-0">
+              <p className="truncate text-sm font-medium">
+                {parsingCv ? "Extracting details from CV..." : cvFileName || "No CV uploaded yet"}
+              </p>
+              <p className="text-xs text-muted-foreground">
+                {cvFileName ? "PDF attached to your profile" : "Upload PDF to auto-fill profile fields"}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            {cvData && cvFileName && (
+              <a href={cvData} download={cvFileName}>
+                <Button type="button" variant="outline" size="sm">
+                  <Download className="h-4 w-4" /> Download CV
+                </Button>
+              </a>
+            )}
+            {cvFileName && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => {
+                  setCvFileName(null);
+                  setCvData(null);
+                }}
+              >
+                <Trash2 className="h-4 w-4" /> Remove
+              </Button>
+            )}
+            <Button
+              type="button"
+              variant="default"
+              size="sm"
+              disabled={parsingCv}
+              onClick={() => cvInputRef.current?.click()}
+            >
+              <Upload className="h-4 w-4" /> {cvFileName ? "Replace CV" : "Upload CV (PDF)"}
+            </Button>
+            <input
+              ref={cvInputRef}
+              type="file"
+              accept="application/pdf,.pdf"
+              onChange={handleCvChange}
+              className="hidden"
+            />
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Section 1: Professional & Availability Details */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base">Professional & Availability Details</CardTitle>
+          <CardDescription>Information shown to hiring managers and recruiters.</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="space-y-1.5">
+              <label className="text-sm font-medium">Full Name</label>
+              <Input placeholder="Abhay Kumar" {...register("name")} />
+            </div>
+            <div className="space-y-1.5">
+              <label className="text-sm font-medium">Email</label>
+              <Input type="email" placeholder="you@example.com" {...register("email")} />
+            </div>
+            <div className="space-y-1.5">
+              <label className="text-sm font-medium">Professional Headline</label>
+              <Input placeholder="Full Stack Developer" {...register("headline")} />
+            </div>
+            <div className="space-y-1.5">
+              <label className="text-sm font-medium">Experience</label>
+              <select
+                {...register("experienceLevel")}
+                className="flex h-9 w-full rounded-lg border border-border bg-background px-3 text-sm"
+              >
+                <option value="Fresher">Fresher</option>
+                <option value="0-1 Years">0-1 Years</option>
+                <option value="1-3 Years">1-3 Years</option>
+                <option value="3-5 Years">3-5 Years</option>
+                <option value="5+ Years">5+ Years</option>
+              </select>
+            </div>
+            <div className="space-y-1.5">
+              <label className="text-sm font-medium">Notice Period</label>
+              <select
+                {...register("noticePeriod")}
+                className="flex h-9 w-full rounded-lg border border-border bg-background px-3 text-sm"
+              >
+                <option value="Immediate">Immediate</option>
+                <option value="15 Days">15 Days</option>
+                <option value="30 Days">30 Days</option>
+                <option value="60 Days">60 Days</option>
+                <option value="90 Days">90 Days</option>
+              </select>
+            </div>
+            <div className="space-y-1.5">
+              <label className="text-sm font-medium">Phone</label>
+              <Input placeholder="+91 98765 43210" {...register("phone")} />
+            </div>
+          </div>
+
+          <div className="space-y-1.5">
+            <label className="text-sm font-medium">Current Location</label>
+            <Input placeholder="Bengaluru, India" {...register("location")} />
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Section 2: Skills, Preferred Roles & Summary */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base">Skills, Preferred Roles & Bio</CardTitle>
+          <CardDescription>Drives your AI Job Match scores and personalized recommendations.</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-5">
+          <div className="space-y-2">
+            <label className="text-sm font-medium">Key Skills</label>
+            <div className="flex gap-2">
+              <Input
+                placeholder="Add a skill (e.g. TypeScript, Docker) and press Enter"
+                value={skillInput}
+                onChange={(e) => setSkillInput(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    addSkill();
+                  }
+                }}
+              />
+              <Button type="button" variant="outline" onClick={addSkill}>
+                <Plus className="h-4 w-4" /> Add
+              </Button>
+            </div>
+            <div className="flex flex-wrap gap-1.5 pt-1">
+              {skills.map((s) => (
+                <Badge key={s} variant="secondary" className="gap-1 pr-1.5">
+                  {s}
+                  <button
+                    type="button"
+                    onClick={() => setSkills((prev) => prev.filter((item) => item !== s))}
+                    className="rounded-full hover:bg-muted-foreground/20 p-0.5 cursor-pointer"
+                  >
+                    <X className="h-3 w-3" />
+                  </button>
+                </Badge>
+              ))}
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <label className="text-sm font-medium">Preferred Job Roles</label>
+            <div className="flex gap-2">
+              <Input
+                placeholder="Add preferred role (e.g. Full Stack Engineer) and press Enter"
+                value={roleInput}
+                onChange={(e) => setRoleInput(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    addRole();
+                  }
+                }}
+              />
+              <Button type="button" variant="outline" onClick={addRole}>
+                <Plus className="h-4 w-4" /> Add
+              </Button>
+            </div>
+            <div className="flex flex-wrap gap-1.5 pt-1">
+              {targetRoles.map((r) => (
+                <Badge key={r} variant="default" className="gap-1 pr-1.5">
+                  {r}
+                  <button
+                    type="button"
+                    onClick={() => setTargetRoles((prev) => prev.filter((item) => item !== r))}
+                    className="rounded-full hover:bg-white/20 p-0.5 cursor-pointer"
+                  >
+                    <X className="h-3 w-3" />
+                  </button>
+                </Badge>
+              ))}
+            </div>
+          </div>
+
+          <div className="space-y-1.5">
+            <label className="text-sm font-medium">Professional Summary</label>
+            <Textarea
+              rows={3}
+              placeholder="Summarize your work experience, core tech stack, and achievements..."
+              {...register("bio")}
+            />
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Section 3: Portfolio & Social Links */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base">Portfolio & Social Links</CardTitle>
+        </CardHeader>
+        <CardContent className="grid gap-4 sm:grid-cols-3">
+          <div className="space-y-1.5">
+            <label className="text-sm font-medium">GitHub URL</label>
+            <Input placeholder="https://github.com/username" {...register("githubUrl")} />
+          </div>
+          <div className="space-y-1.5">
+            <label className="text-sm font-medium">LinkedIn URL</label>
+            <Input placeholder="https://linkedin.com/in/username" {...register("linkedinUrl")} />
+          </div>
+          <div className="space-y-1.5">
+            <label className="text-sm font-medium">Portfolio / Website</label>
+            <Input placeholder="https://yourportfolio.dev" {...register("portfolioUrl")} />
+          </div>
+        </CardContent>
+      </Card>
+    </form>
+  );
+}

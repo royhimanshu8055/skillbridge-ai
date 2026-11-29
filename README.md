@@ -1,36 +1,35 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# SkillBridge AI
 
-## Getting Started
+**Tagline:** Discover Opportunities. Build Skills. Get Career Ready.
 
-First, run the development server:
+SkillBridge AI is a full-stack, AI-powered campus opportunity and skill development platform built with Next.js App Router, TypeScript, Tailwind CSS, Prisma ORM, PostgreSQL, Auth.js, Recharts, and an OpenAI-compatible AI service with automatic deterministic Demo Mode fallback.
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+## Features
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+- **Public Landing Page**: Product overview, capabilities, workflow steps, dashboard previews, demo testimonials, FAQ, and dark/light mode.
+- **Role-Based Portals (RBAC)**:
+  - **Student (`/dashboard`)**: Readiness metrics, PDF Resume Analyzer (`pdf-parse`), Job Match scoring, AI Skill Roadmap, AI Mock Interview Practice, Opportunities, Applications, Notifications, Settings.
+  - **Placement Officer (`/officer`)**: Placement readiness Recharts analytics, campus drive publishing, and student cohort directory.
+  - **Super Admin (`/admin`)**: Multi-college tenant overview, platform telemetry, and AI service mode status.
+- **Resilient Demo Mode**: Works seamlessly without paid OpenAI keys (and gracefully falls back if PostgreSQL is offline during local UI exploration).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Quick Start
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+1. Copy `.env.example` to `.env` and set `DATABASE_URL` and `AUTH_SECRET` (optional: `OPENAI_API_KEY`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`).
+2. Start PostgreSQL (or run `docker compose up -d postgres`).
+3. Push schema & seed demo data:
+   ```bash
+   npx prisma generate
+   npx prisma db push
+   npm run db:seed
+   ```
+4. Run the development server:
+   ```bash
+   npm run dev
+   ```
 
-## Learn More
+## Demo Accounts
 
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- **Student**: `aarav.sharma@nitb.edu.in` / `Password@123`
+- **Placement Officer**: `officer@nitb.edu.in` / `Password@123`
+- **Super Admin**: `admin@skillbridge.ai` / `Password@123`
