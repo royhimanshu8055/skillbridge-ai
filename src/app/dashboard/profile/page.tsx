@@ -50,7 +50,7 @@ export default async function StudentProfilePage() {
     | null;
 
   return (
-    <div className="space-y-6 max-w-5xl">
+    <div className="space-y-6 w-full">
       <div>
         <h1 className="text-2xl font-semibold tracking-tight">Professional Profile</h1>
         <p className="text-sm text-muted-foreground">

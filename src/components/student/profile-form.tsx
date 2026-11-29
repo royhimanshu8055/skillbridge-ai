@@ -342,7 +342,7 @@ export function ProfileForm({
     <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
       {/* Professional Header Card */}
       <Card className="overflow-hidden">
-        <div className="relative h-36 sm:h-44 bg-gradient-to-r from-primary/20 via-primary/10 to-emerald-500/10 border-b border-border overflow-hidden">
+        <div className="relative h-32 sm:h-48 bg-gradient-to-r from-primary/20 via-primary/10 to-emerald-500/10 border-b border-border overflow-hidden">
           {(adjustingCover ? rawCoverImage || coverImage : coverImage) && (
             // eslint-disable-next-line @next/next/no-img-element
             <img
@@ -352,16 +352,16 @@ export function ProfileForm({
               className="h-full w-full object-cover"
             />
           )}
-          <div className="absolute top-3 right-3 flex flex-wrap items-center gap-2">
+          <div className="absolute top-2.5 right-2.5 left-2.5 flex flex-wrap justify-end items-center gap-1.5 sm:gap-2">
             {coverImage && (
               <Button
                 type="button"
                 size="sm"
                 variant="secondary"
-                className="h-8 bg-background/85 backdrop-blur-sm"
+                className="h-7 sm:h-8 px-2.5 text-xs bg-background/85 backdrop-blur-sm"
                 onClick={() => setAdjustingCover((prev) => !prev)}
               >
-                {adjustingCover ? "Done Adjusting" : "Adjust Cover"}
+                {adjustingCover ? "Done" : "Adjust Cover"}
               </Button>
             )}
             {coverImage && (
@@ -369,21 +369,21 @@ export function ProfileForm({
                 type="button"
                 size="sm"
                 variant="secondary"
-                className="h-8 bg-background/85 backdrop-blur-sm"
+                className="h-7 sm:h-8 px-2.5 text-xs bg-background/85 backdrop-blur-sm"
                 onClick={() => {
                   setCoverImage(null);
                   setRawCoverImage(null);
                   setAdjustingCover(false);
                 }}
               >
-                <Trash2 className="h-3.5 w-3.5" /> Remove Cover
+                <Trash2 className="h-3.5 w-3.5" /> <span className="hidden sm:inline">Remove Cover</span>
               </Button>
             )}
             <Button
               type="button"
               size="sm"
               variant="secondary"
-              className="h-8 bg-background/85 backdrop-blur-sm"
+              className="h-7 sm:h-8 px-2.5 text-xs bg-background/85 backdrop-blur-sm"
               onClick={() => coverInputRef.current?.click()}
             >
               <ImagePlus className="h-3.5 w-3.5" /> {coverImage ? "Change Cover" : "Add Cover"}
@@ -411,9 +411,9 @@ export function ProfileForm({
             </div>
           )}
         </div>
-        <CardContent className="px-6 pb-6">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-            <div className="flex flex-col sm:flex-row sm:items-end gap-4">
+        <CardContent className="px-4 sm:px-6 pb-6">
+          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+            <div className="flex flex-col sm:flex-row sm:items-end gap-4 min-w-0">
               <div className="relative group -mt-12 w-fit z-10">
                 <div className="h-24 w-24 rounded-full border-4 border-card bg-card overflow-hidden flex items-center justify-center shadow-sm">
                   {avatar ? (
@@ -442,12 +442,12 @@ export function ProfileForm({
                 />
               </div>
 
-              <div className="space-y-1 pt-2 sm:pt-3">
+              <div className="space-y-1 pt-2 sm:pt-3 min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
-                  <h2 className="text-xl font-semibold tracking-tight">{liveName}</h2>
+                  <h2 className="text-lg sm:text-xl font-semibold tracking-tight break-words">{liveName}</h2>
                   <Badge variant="success">Job Match Score {readinessScore}%</Badge>
                 </div>
-                <p className="text-sm text-muted-foreground">
+                <p className="text-sm text-muted-foreground break-all">
                   {liveHeadline ? `${liveHeadline} • ` : ""}{liveEmail}
                 </p>
                 <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground pt-0.5">
@@ -561,12 +561,12 @@ export function ProfileForm({
             Upload your PDF CV (max 2.5MB) to automatically fetch your name, email, phone, links, and skills.
           </CardDescription>
         </CardHeader>
-        <CardContent className="flex flex-wrap items-center justify-between gap-4">
-          <div className="flex items-center gap-3 min-w-0">
+        <CardContent className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex items-center gap-3 min-w-0 w-full sm:w-auto">
             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
               {parsingCv ? <Loader2 className="h-5 w-5 animate-spin" /> : <FileText className="h-5 w-5" />}
             </div>
-            <div className="min-w-0">
+            <div className="min-w-0 flex-1">
               <p className="truncate text-sm font-medium">
                 {parsingCv ? "Extracting details from CV..." : cvFileName || "No CV uploaded yet"}
               </p>
@@ -576,10 +576,10 @@ export function ProfileForm({
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 w-full sm:w-auto shrink-0">
             {cvData && cvFileName && (
-              <a href={cvData} download={cvFileName}>
-                <Button type="button" variant="outline" size="sm">
+              <a href={cvData} download={cvFileName} className="w-full sm:w-auto">
+                <Button type="button" variant="outline" size="sm" className="w-full sm:w-auto">
                   <Download className="h-4 w-4" /> Download CV
                 </Button>
               </a>
@@ -587,8 +587,9 @@ export function ProfileForm({
             {cvFileName && (
               <Button
                 type="button"
-                variant="ghost"
+                variant="outline"
                 size="sm"
+                className="w-full sm:w-auto"
                 onClick={() => {
                   setCvFileName(null);
                   setCvData(null);
@@ -603,6 +604,7 @@ export function ProfileForm({
               size="sm"
               disabled={parsingCv}
               onClick={() => cvInputRef.current?.click()}
+              className={cvFileName ? "col-span-2 sm:w-auto" : "col-span-2 sm:w-auto"}
             >
               <Upload className="h-4 w-4" /> {cvFileName ? "Replace CV" : "Upload CV (PDF)"}
             </Button>
