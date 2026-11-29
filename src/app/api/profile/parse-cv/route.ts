@@ -3,11 +3,50 @@ import OpenAI from "openai";
 import { auth } from "@/lib/auth";
 import { extractSkillsFromText } from "@/lib/ai";
 
+function extractExistingSummaryFromCv(rawText: string): string | null {
+  const lines = rawText
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter(Boolean);
+
+  const summaryHeading = /^(professional\s+summary|career\s+summary|summary|profile|about\s+me|career\s+objective|objective)\b[:\-]?$/i;
+  const anySectionHeading =
+    /^(education|academic|skills|technical\s+skills|projects|experience|work\s+experience|internships?|achievements|certifications|awards|languages|publications|references)\b/i;
+
+  const startIdx = lines.findIndex((l) => l.length < 40 && summaryHeading.test(l));
+  if (startIdx !== -1) {
+    const collected: string[] = [];
+    for (let i = startIdx + 1; i < lines.length && collected.length < 8; i++) {
+      const line = lines[i];
+      if (line.length < 40 && anySectionHeading.test(line)) break;
+      collected.push(line);
+    }
+    const joined = collected.join(" ").replace(/\s+/g, " ").trim();
+    if (joined.length >= 30) return joined;
+  }
+
+  // Also check inline "Summary: ..."
+  const inlineIdx = lines.findIndex((l) => /^(professional\s+summary|summary|objective)\s*[:\-]\s*.{20,}/i.test(l));
+  if (inlineIdx !== -1) {
+    return lines[inlineIdx].replace(/^(professional\s+summary|summary|objective)\s*[:\-]\s*/i, "").trim();
+  }
+
+  return null;
+}
+
 async function generateCvSummary(
   rawText: string,
   name: string | undefined,
   skills: string[]
 ): Promise<{ headline: string; summary: string }> {
+  const existingSummary = extractExistingSummaryFromCv(rawText);
+  if (existingSummary) {
+    return {
+      headline: "",
+      summary: existingSummary,
+    };
+  }
+
   const apiKey = process.env.OPENAI_API_KEY?.trim();
   if (apiKey) {
     try {
