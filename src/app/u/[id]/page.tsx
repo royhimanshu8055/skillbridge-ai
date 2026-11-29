@@ -127,9 +127,9 @@ export default async function PublicProfilePage({
           </div>
 
           <CardContent className="px-6 pb-6">
-            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 -mt-12">
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
               <div className="flex flex-col sm:flex-row sm:items-end gap-4">
-                <div className="h-24 w-24 rounded-full border-4 border-card bg-primary/10 overflow-hidden flex items-center justify-center shadow-sm">
+                <div className="h-24 w-24 -mt-12 relative z-10 rounded-full border-4 border-card bg-primary/10 overflow-hidden flex items-center justify-center shadow-sm">
                   {image ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img src={image} alt={name} className="h-full w-full object-cover" />
@@ -138,7 +138,7 @@ export default async function PublicProfilePage({
                   )}
                 </div>
 
-                <div className="space-y-1 pt-1">
+                <div className="space-y-1 pt-2 sm:pt-3">
                   <div className="flex flex-wrap items-center gap-2">
                     <h1 className="text-2xl font-semibold tracking-tight">{name}</h1>
                     <Badge variant="success" className="gap-1">

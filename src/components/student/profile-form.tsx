@@ -355,9 +355,9 @@ export function ProfileForm({
           </div>
         </div>
         <CardContent className="px-6 pb-6">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 -mt-12">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
             <div className="flex flex-col sm:flex-row sm:items-end gap-4">
-              <div className="relative group">
+              <div className="relative group -mt-12 w-fit z-10">
                 <div className="h-24 w-24 rounded-full border-4 border-card bg-primary/10 overflow-hidden flex items-center justify-center shadow-sm">
                   {avatar ? (
                     // eslint-disable-next-line @next/next/no-img-element
@@ -383,7 +383,7 @@ export function ProfileForm({
                 />
               </div>
 
-              <div className="space-y-1 pt-1">
+              <div className="space-y-1 pt-2 sm:pt-3">
                 <div className="flex flex-wrap items-center gap-2">
                   <h2 className="text-xl font-semibold tracking-tight">{liveName}</h2>
                   <Badge variant="success">Job Match Score {readinessScore}%</Badge>
