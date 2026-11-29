@@ -129,12 +129,14 @@ export default async function PublicProfilePage({
           <CardContent className="px-6 pb-6">
             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
               <div className="flex flex-col sm:flex-row sm:items-end gap-4">
-                <div className="h-24 w-24 -mt-12 relative z-10 rounded-full border-4 border-card bg-primary/10 overflow-hidden flex items-center justify-center shadow-sm">
+                <div className="h-24 w-24 -mt-12 relative z-10 rounded-full border-4 border-card bg-card overflow-hidden flex items-center justify-center shadow-sm">
                   {image ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img src={image} alt={name} className="h-full w-full object-cover" />
                   ) : (
-                    <span className="text-2xl font-semibold text-primary">{initials || "U"}</span>
+                    <div className="h-full w-full bg-primary/15 flex items-center justify-center">
+                      <span className="text-2xl font-semibold text-primary">{initials || "U"}</span>
+                    </div>
                   )}
                 </div>
 

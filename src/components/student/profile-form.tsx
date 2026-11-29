@@ -79,31 +79,35 @@ function resizeImageToDataUrl(file: File): Promise<string> {
   });
 }
 
-function resizeCoverToDataUrl(file: File): Promise<string> {
+function cropCoverAtPosition(dataUrl: string, positionPercent: number): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => {
+      const targetW = 1200;
+      const targetH = 320;
+      const canvas = document.createElement("canvas");
+      canvas.width = targetW;
+      canvas.height = targetH;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return reject(new Error("Canvas unavailable"));
+
+      const scale = Math.max(targetW / img.width, targetH / img.height);
+      const drawW = img.width * scale;
+      const drawH = img.height * scale;
+      const dx = (targetW - drawW) / 2;
+      const dy = ((targetH - drawH) * positionPercent) / 100;
+      ctx.drawImage(img, dx, dy, drawW, drawH);
+      resolve(canvas.toDataURL("image/jpeg", 0.85));
+    };
+    img.onerror = () => reject(new Error("Invalid image file"));
+    img.src = dataUrl;
+  });
+}
+
+function readFileAsDataUrl(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
-    reader.onload = () => {
-      const img = new Image();
-      img.onload = () => {
-        const targetW = 1200;
-        const targetH = 320;
-        const canvas = document.createElement("canvas");
-        canvas.width = targetW;
-        canvas.height = targetH;
-        const ctx = canvas.getContext("2d");
-        if (!ctx) return reject(new Error("Canvas unavailable"));
-
-        const scale = Math.max(targetW / img.width, targetH / img.height);
-        const drawW = img.width * scale;
-        const drawH = img.height * scale;
-        const dx = (targetW - drawW) / 2;
-        const dy = (targetH - drawH) / 2;
-        ctx.drawImage(img, dx, dy, drawW, drawH);
-        resolve(canvas.toDataURL("image/jpeg", 0.85));
-      };
-      img.onerror = () => reject(new Error("Invalid image file"));
-      img.src = String(reader.result);
-    };
+    reader.onload = () => resolve(String(reader.result));
     reader.onerror = () => reject(new Error("Failed to read file"));
     reader.readAsDataURL(file);
   });
@@ -128,6 +132,9 @@ export function ProfileForm({
   const [parsingCv, setParsingCv] = useState(false);
   const [avatar, setAvatar] = useState<string | null>(initialValues.image);
   const [coverImage, setCoverImage] = useState<string | null>(initialValues.coverImage);
+  const [rawCoverImage, setRawCoverImage] = useState<string | null>(initialValues.coverImage);
+  const [adjustingCover, setAdjustingCover] = useState(false);
+  const [coverPos, setCoverPos] = useState(50);
   const [cvFileName, setCvFileName] = useState<string | null>(initialValues.cvFileName);
   const [cvData, setCvData] = useState<string | null>(initialValues.cvData);
   const [completion, setCompletion] = useState(initialCompletion);
@@ -190,11 +197,27 @@ export function ProfileForm({
       return;
     }
     try {
-      const dataUrl = await resizeCoverToDataUrl(file);
-      setCoverImage(dataUrl);
-      toast.success("Cover image updated — click Save Profile to store permanently.");
+      const rawUrl = await readFileAsDataUrl(file);
+      setRawCoverImage(rawUrl);
+      setCoverPos(50);
+      const cropped = await cropCoverAtPosition(rawUrl, 50);
+      setCoverImage(cropped);
+      setAdjustingCover(true);
+      toast.success("Cover uploaded — use the slider to adjust position, then click Save Profile.");
     } catch {
       toast.error("Could not process that cover image.");
+    }
+  }
+
+  async function applyCoverPosition(nextPos: number) {
+    setCoverPos(nextPos);
+    const source = rawCoverImage || coverImage;
+    if (!source) return;
+    try {
+      const cropped = await cropCoverAtPosition(source, nextPos);
+      setCoverImage(cropped);
+    } catch {
+      // Keep existing preview
     }
   }
 
@@ -320,18 +343,38 @@ export function ProfileForm({
       {/* Professional Header Card */}
       <Card className="overflow-hidden">
         <div className="relative h-36 sm:h-44 bg-gradient-to-r from-primary/20 via-primary/10 to-emerald-500/10 border-b border-border overflow-hidden">
-          {coverImage && (
+          {(adjustingCover ? rawCoverImage || coverImage : coverImage) && (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={coverImage} alt="Profile cover" className="h-full w-full object-cover" />
+            <img
+              src={(adjustingCover ? rawCoverImage || coverImage : coverImage) as string}
+              alt="Profile cover"
+              style={adjustingCover ? { objectPosition: `50% ${coverPos}%` } : undefined}
+              className="h-full w-full object-cover"
+            />
           )}
-          <div className="absolute top-3 right-3 flex items-center gap-2">
+          <div className="absolute top-3 right-3 flex flex-wrap items-center gap-2">
             {coverImage && (
               <Button
                 type="button"
                 size="sm"
                 variant="secondary"
-                className="h-8 bg-background/80 backdrop-blur-sm"
-                onClick={() => setCoverImage(null)}
+                className="h-8 bg-background/85 backdrop-blur-sm"
+                onClick={() => setAdjustingCover((prev) => !prev)}
+              >
+                {adjustingCover ? "Done Adjusting" : "Adjust Cover"}
+              </Button>
+            )}
+            {coverImage && (
+              <Button
+                type="button"
+                size="sm"
+                variant="secondary"
+                className="h-8 bg-background/85 backdrop-blur-sm"
+                onClick={() => {
+                  setCoverImage(null);
+                  setRawCoverImage(null);
+                  setAdjustingCover(false);
+                }}
               >
                 <Trash2 className="h-3.5 w-3.5" /> Remove Cover
               </Button>
@@ -340,7 +383,7 @@ export function ProfileForm({
               type="button"
               size="sm"
               variant="secondary"
-              className="h-8 bg-background/80 backdrop-blur-sm"
+              className="h-8 bg-background/85 backdrop-blur-sm"
               onClick={() => coverInputRef.current?.click()}
             >
               <ImagePlus className="h-3.5 w-3.5" /> {coverImage ? "Change Cover" : "Add Cover"}
@@ -353,17 +396,33 @@ export function ProfileForm({
               className="hidden"
             />
           </div>
+          {adjustingCover && coverImage && (
+            <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex items-center gap-3 rounded-full border border-border bg-background/90 backdrop-blur-md px-4 py-1.5 shadow-sm">
+              <span className="text-xs font-medium whitespace-nowrap">Position</span>
+              <input
+                type="range"
+                min={0}
+                max={100}
+                value={coverPos}
+                onChange={(e) => applyCoverPosition(Number(e.target.value))}
+                className="w-32 sm:w-44 accent-primary cursor-pointer"
+              />
+              <span className="text-xs text-muted-foreground w-8 text-right">{coverPos}%</span>
+            </div>
+          )}
         </div>
         <CardContent className="px-6 pb-6">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
             <div className="flex flex-col sm:flex-row sm:items-end gap-4">
               <div className="relative group -mt-12 w-fit z-10">
-                <div className="h-24 w-24 rounded-full border-4 border-card bg-primary/10 overflow-hidden flex items-center justify-center shadow-sm">
+                <div className="h-24 w-24 rounded-full border-4 border-card bg-card overflow-hidden flex items-center justify-center shadow-sm">
                   {avatar ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img src={avatar} alt={liveName} className="h-full w-full object-cover" />
                   ) : (
-                    <span className="text-2xl font-semibold text-primary">{initials || "U"}</span>
+                    <div className="h-full w-full bg-primary/15 flex items-center justify-center">
+                      <span className="text-2xl font-semibold text-primary">{initials || "U"}</span>
+                    </div>
                   )}
                 </div>
                 <button
