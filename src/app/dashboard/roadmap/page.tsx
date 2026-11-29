@@ -8,5 +8,15 @@ export default async function SkillRoadmapPage() {
   if (!session?.user) redirect("/login");
 
   const data = await getStudentDashboardData(session.user.id);
-  return <RoadmapClient initialRoadmaps={data.roadmaps} />;
+  const profile = data.profile as
+    | (NonNullable<typeof data.profile> & { cvFileName?: string | null })
+    | null;
+
+  return (
+    <RoadmapClient
+      initialRoadmaps={data.roadmaps}
+      profileSkills={profile?.skills ?? []}
+      cvFileName={profile?.cvFileName ?? null}
+    />
+  );
 }
