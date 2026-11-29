@@ -111,6 +111,30 @@ export async function POST(req: Request) {
     const skills = extractSkillsFromText(rawText);
     const { headline, summary } = await generateCvSummary(rawText, candidateName, skills);
 
+    const lower = rawText.toLowerCase();
+    const suggestedRoles = new Set<string>();
+    const hasFrontend = skills.some((s) => ["React", "Next.js", "Angular", "Vue.js", "HTML", "CSS", "Tailwind CSS"].includes(s));
+    const hasBackend = skills.some((s) => ["Node.js", "Express.js", "Django", "Flask", "FastAPI", "Spring Boot", "PostgreSQL", "MySQL", "MongoDB"].includes(s));
+    const hasMl = skills.some((s) => ["Machine Learning", "Deep Learning", "PyTorch", "TensorFlow", "Scikit-learn", "Generative AI / LLMs"].includes(s));
+    const hasCloud = skills.some((s) => ["Docker", "Kubernetes", "AWS", "Azure", "GCP", "CI/CD"].includes(s));
+    const hasDesign = skills.includes("Figma") || /\bui\/ux\b|\bux\b|\bproduct design/i.test(lower);
+
+    if (hasFrontend && hasBackend) suggestedRoles.add("Full Stack Developer");
+    if (hasFrontend) suggestedRoles.add("Frontend Engineer");
+    if (hasBackend) suggestedRoles.add("Backend Engineer");
+    if (hasMl) {
+      suggestedRoles.add("AI / ML Engineer");
+      suggestedRoles.add("Data Scientist");
+    }
+    if (hasCloud) suggestedRoles.add("DevOps / Cloud Engineer");
+    if (hasDesign) suggestedRoles.add("UI/UX Designer");
+    if (skills.some((s) => ["SQL", "Power BI", "Tableau", "Pandas"].includes(s))) {
+      suggestedRoles.add("Data Analyst");
+    }
+    if (suggestedRoles.size === 0) {
+      suggestedRoles.add("Software Engineer");
+    }
+
     return NextResponse.json({
       extracted: {
         name: candidateName,
@@ -121,6 +145,7 @@ export async function POST(req: Request) {
         skills,
         headline,
         summary,
+        suggestedRoles: Array.from(suggestedRoles),
       },
     });
   } catch (err) {

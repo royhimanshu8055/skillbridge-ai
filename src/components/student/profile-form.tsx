@@ -86,6 +86,25 @@ const INDIA_CITY_STATES = [
   "Remote, India",
 ];
 
+function getSuggestedRolesFromSkills(skills: string[]): string[] {
+  const s = new Set(skills.map((k) => k.toLowerCase()));
+  const hasFrontend = ["react", "next.js", "angular", "vue.js", "html", "css", "tailwind css", "javascript", "typescript"].some((k) => s.has(k));
+  const hasBackend = ["node.js", "express.js", "django", "flask", "fastapi", "spring boot", "postgresql", "mysql", "mongodb", "java", "python"].some((k) => s.has(k));
+  const hasMl = ["machine learning", "deep learning", "pytorch", "tensorflow", "scikit-learn", "generative ai / llms"].some((k) => s.has(k));
+  const hasCloud = ["docker", "kubernetes", "aws", "azure", "gcp", "ci/cd"].some((k) => s.has(k));
+  const hasData = ["sql", "power bi", "tableau", "pandas", "numpy"].some((k) => s.has(k));
+
+  const roles: string[] = [];
+  if (hasFrontend && hasBackend) roles.push("Full Stack Developer", "Software Engineer");
+  if (hasFrontend) roles.push("Frontend Engineer", "React Developer");
+  if (hasBackend) roles.push("Backend Engineer", "API Developer");
+  if (hasMl) roles.push("AI / ML Engineer", "Data Scientist");
+  if (hasCloud) roles.push("DevOps / Cloud Engineer");
+  if (hasData) roles.push("Data Analyst");
+  if (s.has("figma")) roles.push("UI/UX Designer");
+  return Array.from(new Set(roles));
+}
+
 function resizeImageToDataUrl(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -177,6 +196,8 @@ export function ProfileForm({
   const [skillInput, setSkillInput] = useState("");
   const [targetRoles, setTargetRoles] = useState<string[]>(initialValues.targetRoles);
   const [roleInput, setRoleInput] = useState("");
+  const [cvSuggestedRoles, setCvSuggestedRoles] = useState<string[]>([]);
+  const [showRoleDropdown, setShowRoleDropdown] = useState(false);
   const [showLocDropdown, setShowLocDropdown] = useState(false);
   const [pinSuggestions, setPinSuggestions] = useState<string[]>([]);
   const [pinLoading, setPinLoading] = useState(false);
@@ -338,6 +359,9 @@ export function ProfileForm({
         if (Array.isArray(ex.skills) && ex.skills.length > 0) {
           setSkills((prev) => Array.from(new Set([...prev, ...ex.skills])));
         }
+        if (Array.isArray(ex.suggestedRoles) && ex.suggestedRoles.length > 0) {
+          setCvSuggestedRoles(ex.suggestedRoles);
+        }
         toast.success(`Fetched profile, summary & ${ex.skills?.length || 0} skills from ${file.name}! Click Save Profile to keep.`);
       } else {
         toast.info(`Attached ${file.name} — click Save Profile to store.`);
@@ -358,13 +382,17 @@ export function ProfileForm({
     setSkillInput("");
   }
 
-  function addRole() {
-    const val = roleInput.trim();
+  const suggestedRoleOptions = Array.from(
+    new Set([...cvSuggestedRoles, ...getSuggestedRolesFromSkills(skills)])
+  ).filter((r) => !targetRoles.some((t) => t.toLowerCase() === r.toLowerCase()));
+
+  function addRole(roleToAdd?: string) {
+    const val = (roleToAdd ?? roleInput).trim();
     if (!val) return;
     if (!targetRoles.some((r) => r.toLowerCase() === val.toLowerCase())) {
       setTargetRoles((prev) => [...prev, val]);
     }
-    setRoleInput("");
+    if (!roleToAdd) setRoleInput("");
   }
 
   async function onSubmit(values: ProfileFormValues) {
@@ -888,24 +916,69 @@ export function ProfileForm({
             </div>
           </div>
 
-          <div className="space-y-2">
+          <div className="space-y-2 relative">
             <label className="text-sm font-medium">Preferred Job Roles</label>
             <div className="flex gap-2">
               <Input
                 placeholder="Add preferred role (e.g. Full Stack Engineer) and press Enter"
                 value={roleInput}
-                onChange={(e) => setRoleInput(e.target.value)}
+                onFocus={() => setShowRoleDropdown(true)}
+                onBlur={() => setTimeout(() => setShowRoleDropdown(false), 150)}
+                onChange={(e) => {
+                  setRoleInput(e.target.value);
+                  setShowRoleDropdown(true);
+                }}
                 onKeyDown={(e) => {
                   if (e.key === "Enter") {
                     e.preventDefault();
                     addRole();
+                    setShowRoleDropdown(false);
                   }
                 }}
               />
-              <Button type="button" variant="outline" onClick={addRole}>
+              <Button type="button" variant="outline" onClick={() => addRole()}>
                 <Plus className="h-4 w-4" /> Add
               </Button>
             </div>
+            {showRoleDropdown && suggestedRoleOptions.length > 0 && (
+              <div className="absolute z-30 left-0 right-0 mt-1 max-h-48 overflow-y-auto rounded-lg border border-border bg-card shadow-lg py-1">
+                <div className="px-3 py-1 text-[11px] font-medium text-muted-foreground">
+                  Suggested based on your resume & skills
+                </div>
+                {suggestedRoleOptions
+                  .filter((r) => !roleInput.trim() || r.toLowerCase().includes(roleInput.toLowerCase()))
+                  .map((r) => (
+                    <button
+                      key={r}
+                      type="button"
+                      onMouseDown={(e) => {
+                        e.preventDefault();
+                        addRole(r);
+                        setShowRoleDropdown(false);
+                      }}
+                      className="flex w-full items-center justify-between px-3 py-2 text-left text-sm hover:bg-muted transition-colors cursor-pointer"
+                    >
+                      <span>{r}</span>
+                      <Plus className="h-3.5 w-3.5 text-primary" />
+                    </button>
+                  ))}
+              </div>
+            )}
+            {suggestedRoleOptions.length > 0 && (
+              <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                <span className="text-xs text-muted-foreground mr-1">Resume suggestions:</span>
+                {suggestedRoleOptions.slice(0, 5).map((r) => (
+                  <button
+                    key={r}
+                    type="button"
+                    onClick={() => addRole(r)}
+                    className="inline-flex items-center gap-1 rounded-md border border-dashed border-primary/50 bg-primary/5 px-2 py-0.5 text-xs text-primary hover:bg-primary/10 transition-colors cursor-pointer"
+                  >
+                    <Plus className="h-3 w-3" /> {r}
+                  </button>
+                ))}
+              </div>
+            )}
             <div className="flex flex-wrap gap-1.5 pt-1">
               {targetRoles.map((r) => (
                 <Badge key={r} variant="default" className="gap-1 pr-1.5">
