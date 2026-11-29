@@ -31,6 +31,9 @@ export default async function PublicProfilePage({
   let email = "aarav.sharma@nitb.edu.in";
   let image: string | null = null;
   let headline = "";
+  let workStatus = "";
+  let companyName = "";
+  let companyRole = "";
   let experienceLevel = "";
   let noticePeriod = "";
   let location = "Bengaluru, India";
@@ -64,6 +67,9 @@ export default async function PublicProfilePage({
     const p = user.studentProfile as
       | (typeof user.studentProfile & {
           headline?: string | null;
+          workStatus?: string | null;
+          companyName?: string | null;
+          companyRole?: string | null;
           experienceLevel?: string | null;
           noticePeriod?: string | null;
           coverImage?: string | null;
@@ -74,6 +80,9 @@ export default async function PublicProfilePage({
 
     if (p) {
       headline = p.headline || "";
+      workStatus = p.workStatus || "";
+      companyName = p.companyName || "";
+      companyRole = p.companyRole || "";
       experienceLevel = p.experienceLevel || "";
       noticePeriod = p.noticePeriod || "";
       location = p.location || "";
@@ -143,13 +152,21 @@ export default async function PublicProfilePage({
                 <div className="space-y-1 pt-2 sm:pt-3">
                   <div className="flex flex-wrap items-center gap-2">
                     <h1 className="text-2xl font-semibold tracking-tight">{name}</h1>
-                    <Badge variant="success" className="gap-1">
-                      <CheckCircle2 className="h-3 w-3" /> Open to Work
-                    </Badge>
+                    {workStatus === "EXPERIENCED" ? (
+                      <Badge variant="secondary">Experienced</Badge>
+                    ) : (
+                      <Badge variant="success" className="gap-1">
+                        <CheckCircle2 className="h-3 w-3" /> Looking for Job
+                      </Badge>
+                    )}
                   </div>
-                  {headline && (
+                  {workStatus === "EXPERIENCED" && (companyRole || companyName) ? (
+                    <p className="text-sm font-medium text-muted-foreground">
+                      {[companyRole, companyName ? `at ${companyName}` : ""].filter(Boolean).join(" ")}
+                    </p>
+                  ) : headline ? (
                     <p className="text-sm font-medium text-muted-foreground">{headline}</p>
-                  )}
+                  ) : null}
                   <div className="flex flex-wrap items-center gap-4 text-xs text-muted-foreground pt-1">
                     {experienceLevel && (
                       <span className="inline-flex items-center gap-1">

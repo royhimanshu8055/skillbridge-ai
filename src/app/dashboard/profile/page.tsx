@@ -41,6 +41,9 @@ export default async function StudentProfilePage() {
   const p = data.profile as
     | (typeof data.profile & {
         headline?: string | null;
+        workStatus?: string | null;
+        companyName?: string | null;
+        companyRole?: string | null;
         experienceLevel?: string | null;
         noticePeriod?: string | null;
         coverImage?: string | null;
@@ -65,6 +68,9 @@ export default async function StudentProfilePage() {
           email: userEmail,
           image: userImage,
           headline: p?.headline ?? "",
+          workStatus: p?.workStatus ?? "",
+          companyName: p?.companyName ?? "",
+          companyRole: p?.companyRole ?? "",
           experienceLevel: p?.experienceLevel ?? "",
           noticePeriod: p?.noticePeriod ?? "",
           phone: p?.phone ?? "",

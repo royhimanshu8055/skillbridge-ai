@@ -37,6 +37,9 @@ export interface ProfileFormValues {
   email: string;
   image: string | null;
   headline: string;
+  workStatus: string;
+  companyName: string;
+  companyRole: string;
   experienceLevel: string;
   noticePeriod: string;
   phone: string;
@@ -184,6 +187,9 @@ export function ProfileForm({
 
   const liveName = watch("name") || initialValues.name;
   const liveEmail = watch("email") || initialValues.email;
+  const liveWorkStatus = watch("workStatus") || "";
+  const liveCompanyName = watch("companyName") || "";
+  const liveCompanyRole = watch("companyRole") || "";
   const liveExperience = watch("experienceLevel") || initialValues.experienceLevel;
   const liveNotice = watch("noticePeriod") || initialValues.noticePeriod;
   const liveLocation = watch("location");
@@ -372,6 +378,9 @@ export function ProfileForm({
           email: values.email,
           image: avatar,
           headline: values.headline,
+          workStatus: values.workStatus,
+          companyName: values.workStatus === "EXPERIENCED" ? values.companyName : "",
+          companyRole: values.workStatus === "EXPERIENCED" ? values.companyRole : "",
           experienceLevel: values.experienceLevel,
           noticePeriod: values.noticePeriod,
           phone: values.phone,
@@ -508,11 +517,22 @@ export function ProfileForm({
               <div className="space-y-1 pt-2 sm:pt-3 min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
                   <h2 className="text-lg sm:text-xl font-semibold tracking-tight break-words">{liveName}</h2>
+                  {liveWorkStatus === "LOOKING_FOR_JOB" && (
+                    <Badge variant="default">Looking for Job</Badge>
+                  )}
+                  {liveWorkStatus === "EXPERIENCED" && (
+                    <Badge variant="secondary">Experienced</Badge>
+                  )}
                   <Badge variant="success">Job Match Score {readinessScore}%</Badge>
                 </div>
                 <p className="text-sm text-muted-foreground break-all">
                   {liveEmail}
                 </p>
+                {liveWorkStatus === "EXPERIENCED" && (liveCompanyRole || liveCompanyName) && (
+                  <p className="text-xs font-medium text-foreground">
+                    {[liveCompanyRole, liveCompanyName ? `at ${liveCompanyName}` : ""].filter(Boolean).join(" ")}
+                  </p>
+                )}
                 <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground pt-0.5">
                   {liveExperience && (
                     <span className="inline-flex items-center gap-1">
@@ -730,7 +750,31 @@ export function ProfileForm({
                 <option value="90 Days">90 Days</option>
               </select>
             </div>
+            <div className="space-y-1.5">
+              <label className="text-sm font-medium">Work Status</label>
+              <select
+                {...register("workStatus")}
+                className="flex h-9 w-full rounded-lg border border-border bg-background px-3 text-sm"
+              >
+                <option value="">Select Status</option>
+                <option value="LOOKING_FOR_JOB">Looking for Job</option>
+                <option value="EXPERIENCED">Experienced</option>
+              </select>
+            </div>
           </div>
+
+          {liveWorkStatus === "EXPERIENCED" && (
+            <div className="grid gap-4 sm:grid-cols-2 rounded-lg border border-border bg-muted/20 p-4">
+              <div className="space-y-1.5">
+                <label className="text-sm font-medium">Current / Last Company Name</label>
+                <Input {...register("companyName")} />
+              </div>
+              <div className="space-y-1.5">
+                <label className="text-sm font-medium">Role / Designation</label>
+                <Input {...register("companyRole")} />
+              </div>
+            </div>
+          )}
 
           <div className="space-y-1.5 relative">
             <label className="text-sm font-medium">Current Location (City, State or 6-digit PIN)</label>
