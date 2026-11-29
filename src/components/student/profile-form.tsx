@@ -561,15 +561,15 @@ export function ProfileForm({
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             <div className="space-y-1.5">
               <label className="text-sm font-medium">Full Name</label>
-              <Input placeholder="Abhay Kumar" {...register("name")} />
+              <Input {...register("name")} />
             </div>
             <div className="space-y-1.5">
               <label className="text-sm font-medium">Email</label>
-              <Input type="email" placeholder="you@example.com" {...register("email")} />
+              <Input type="email" {...register("email")} />
             </div>
             <div className="space-y-1.5">
               <label className="text-sm font-medium">Professional Headline</label>
-              <Input placeholder="Full Stack Developer" {...register("headline")} />
+              <Input {...register("headline")} />
             </div>
             <div className="space-y-1.5">
               <label className="text-sm font-medium">Experience</label>
@@ -601,13 +601,13 @@ export function ProfileForm({
             </div>
             <div className="space-y-1.5">
               <label className="text-sm font-medium">Phone</label>
-              <Input placeholder="+91 98765 43210" {...register("phone")} />
+              <Input {...register("phone")} />
             </div>
           </div>
 
           <div className="space-y-1.5">
             <label className="text-sm font-medium">Current Location</label>
-            <Input placeholder="Bengaluru, India" {...register("location")} />
+            <Input {...register("location")} />
           </div>
         </CardContent>
       </Card>
@@ -706,15 +706,15 @@ export function ProfileForm({
         <CardContent className="grid gap-4 sm:grid-cols-3">
           <div className="space-y-1.5">
             <label className="text-sm font-medium">GitHub URL</label>
-            <Input placeholder="https://github.com/username" {...register("githubUrl")} />
+            <Input {...register("githubUrl")} />
           </div>
           <div className="space-y-1.5">
             <label className="text-sm font-medium">LinkedIn URL</label>
-            <Input placeholder="https://linkedin.com/in/username" {...register("linkedinUrl")} />
+            <Input {...register("linkedinUrl")} />
           </div>
           <div className="space-y-1.5">
             <label className="text-sm font-medium">Portfolio / Website</label>
-            <Input placeholder="https://yourportfolio.dev" {...register("portfolioUrl")} />
+            <Input {...register("portfolioUrl")} />
           </div>
         </CardContent>
       </Card>
