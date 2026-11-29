@@ -4,7 +4,6 @@ import { useRef, useState } from "react";
 import { toast } from "sonner";
 import {
   AlertTriangle,
-  Briefcase,
   CheckCircle2,
   FileCheck2,
   FileSearch,
@@ -41,15 +40,6 @@ interface AnalysisView {
   extractedTextPreview?: string;
 }
 
-const TARGET_ROLES = [
-  "Full Stack Engineer",
-  "Backend Engineer",
-  "Frontend Engineer",
-  "AI / ML Engineer",
-  "Data Engineer",
-  "DevOps / Cloud Engineer",
-];
-
 const EVALUATION_PILLARS = [
   {
     icon: Target,
@@ -79,7 +69,6 @@ export default function ResumeAnalyzerPage() {
   const [isDragging, setIsDragging] = useState(false);
   const [file, setFile] = useState<File | null>(null);
   const [rawText, setRawText] = useState("");
-  const [targetRole, setTargetRole] = useState("Full Stack Engineer");
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<AnalysisView | null>(null);
 
@@ -112,7 +101,6 @@ export default function ResumeAnalyzerPage() {
       const formData = new FormData();
       if (inputMode === "PDF" && file) formData.append("file", file);
       if (inputMode === "TEXT" && rawText.trim()) formData.append("rawText", rawText.trim());
-      formData.append("targetRole", targetRole);
 
       const res = await fetch("/api/resume/analyze", {
         method: "POST",
@@ -155,28 +143,11 @@ export default function ResumeAnalyzerPage() {
               Resume Input
             </CardTitle>
             <CardDescription>
-              Choose your target role and upload a PDF (up to 5MB) or paste resume text.
+              Upload a PDF (up to 5MB) or paste your resume text.
             </CardDescription>
           </CardHeader>
           <CardContent>
             <form onSubmit={handleAnalyze} className="space-y-5">
-              <div className="space-y-1.5">
-                <label className="text-xs font-medium uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
-                  <Briefcase className="h-3.5 w-3.5" /> Target Role
-                </label>
-                <select
-                  value={targetRole}
-                  onChange={(e) => setTargetRole(e.target.value)}
-                  className="flex h-10 w-full rounded-lg border border-border bg-background px-3 text-sm focus:outline-none focus:ring-2 focus:ring-primary/40"
-                >
-                  {TARGET_ROLES.map((role) => (
-                    <option key={role} value={role}>
-                      {role}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
               {/* Input Mode Switcher */}
               <div className="space-y-3">
                 <div className="grid grid-cols-2 gap-1 rounded-lg bg-muted p-1">
@@ -310,8 +281,7 @@ export default function ResumeAnalyzerPage() {
                   </div>
                   <h2 className="text-lg font-semibold">Ready to evaluate your resume</h2>
                   <p className="text-sm text-muted-foreground">
-                    Upload your PDF or paste resume text on the left to generate a full recruiter-grade report for{" "}
-                    <span className="text-foreground font-medium">{targetRole}</span>.
+                    Upload your PDF or paste resume text on the left to generate a full recruiter-grade ATS and skill analysis report.
                   </p>
                 </div>
 
@@ -339,10 +309,7 @@ export default function ResumeAnalyzerPage() {
               <Card>
                 <CardHeader className="flex-row items-start justify-between gap-4">
                   <div className="space-y-1">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <CardTitle className="text-lg">{result.fileName}</CardTitle>
-                      <Badge variant="outline" className="text-xs">{targetRole}</Badge>
-                    </div>
+                    <CardTitle className="text-lg">{result.fileName}</CardTitle>
                     <CardDescription className="leading-relaxed">{result.summary}</CardDescription>
                   </div>
                   <div className="shrink-0 text-right">
@@ -391,7 +358,7 @@ export default function ResumeAnalyzerPage() {
 
                 <Card>
                   <CardHeader>
-                    <CardTitle className="text-sm">Skill Gaps for {targetRole}</CardTitle>
+                    <CardTitle className="text-sm">Recommended Skill Gaps</CardTitle>
                   </CardHeader>
                   <CardContent className="space-y-2.5">
                     {result.skillGaps.map((g) => (
