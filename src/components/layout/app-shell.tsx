@@ -148,7 +148,11 @@ export function AppShell({ children, navItems, user, portalTitle }: AppShellProp
             </div>
           </div>
           <Badge variant="secondary" className="shrink-0 text-[10px]">
-            {user.role}
+            {user.role === "STUDENT"
+              ? "JOB SEEKER"
+              : user.role === "OFFICER"
+                ? "RECRUITER"
+                : user.role}
           </Badge>
         </div>
         <Button

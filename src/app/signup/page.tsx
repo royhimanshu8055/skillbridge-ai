@@ -106,8 +106,8 @@ export default function SignupPage() {
                     {...register("role")}
                     className="flex h-9 w-full rounded-lg border border-border bg-background px-3 text-sm"
                   >
-                    <option value="STUDENT">Student</option>
-                    <option value="OFFICER">Placement Officer / College Admin</option>
+                    <option value="STUDENT">Job Seeker / Candidate</option>
+                    <option value="OFFICER">Recruiter / Hiring Manager</option>
                   </select>
                 </div>
 

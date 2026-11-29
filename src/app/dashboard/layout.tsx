@@ -50,7 +50,7 @@ export default async function StudentDashboardLayout({
   return (
     <AppShell
       navItems={STUDENT_NAV}
-      portalTitle="Student Career Workspace"
+      portalTitle="Career Workspace"
       user={{
         name: userName,
         email: session.user.email,
