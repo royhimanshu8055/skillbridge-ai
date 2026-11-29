@@ -12,7 +12,7 @@ export async function sendOtpEmail(toEmail: string, toName: string, otp: string)
   const host = process.env.SMTP_HOST?.trim() || "smtp.gmail.com";
   const port = Number(process.env.SMTP_PORT || "587");
   const user = process.env.SMTP_USER?.trim();
-  const pass = process.env.SMTP_PASS?.trim();
+  const pass = process.env.SMTP_PASS?.replace(/\s+/g, "");
   const from = process.env.SMTP_FROM?.trim() || `"SkillBridge AI" <${user}>`;
 
   if (!user || !pass) {
