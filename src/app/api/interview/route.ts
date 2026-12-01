@@ -44,7 +44,7 @@ const chatSchema = z.object({
   language: z.enum(["hi", "en"]).optional(),
 });
 
-async function loadUserResumeContext(userId: string) {
+async function loadUserResumeContext(sessionUserId: string, sessionEmail?: string | null) {
   let cvFileName: string | null = null;
   let skills: string[] = [];
   let projects: string[] = [];
@@ -52,13 +52,24 @@ async function loadUserResumeContext(userId: string) {
   let roleTitle = "Software Engineer";
 
   if (!(await isDatabaseAvailable())) {
-    return { cvFileName, skills, projects, experience, roleTitle };
+    return { cvFileName, skills, projects, experience, roleTitle, effectiveUserId: sessionUserId };
   }
 
+  let effectiveUserId = sessionUserId;
   try {
+    const dbUser =
+      (await prisma.user.findUnique({ where: { id: sessionUserId }, select: { id: true } })) ??
+      (sessionEmail
+        ? await prisma.user.findUnique({
+            where: { email: sessionEmail.toLowerCase() },
+            select: { id: true },
+          })
+        : null);
+    if (dbUser) effectiveUserId = dbUser.id;
+
     const [profile, latestResume] = await Promise.all([
-      prisma.studentProfile.findUnique({ where: { userId } }),
-      prisma.resumeAnalysis.findFirst({ where: { userId }, orderBy: { createdAt: "desc" } }),
+      prisma.studentProfile.findUnique({ where: { userId: effectiveUserId } }),
+      prisma.resumeAnalysis.findFirst({ where: { userId: effectiveUserId }, orderBy: { createdAt: "desc" } }),
     ]);
 
     cvFileName = profile?.cvFileName ?? latestResume?.fileName ?? null;
@@ -103,14 +114,14 @@ async function loadUserResumeContext(userId: string) {
     // Graceful fallback
   }
 
-  return { cvFileName, skills, projects, experience, roleTitle };
+  return { cvFileName, skills, projects, experience, roleTitle, effectiveUserId };
 }
 
 export async function GET() {
   const session = await auth();
   if (!session?.user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-  const resume = await loadUserResumeContext(session.user.id);
+  const resume = await loadUserResumeContext(session.user.id, session.user.email);
   return NextResponse.json({
     cvFileName: resume.cvFileName,
     skills: resume.skills,
@@ -127,7 +138,7 @@ export async function POST(req: Request) {
     const body = await req.json();
 
     if (body?.action === "mock-test") {
-      const resume = await loadUserResumeContext(session.user.id);
+      const resume = await loadUserResumeContext(session.user.id, session.user.email);
       const roleTitle = typeof body.roleTitle === "string" && body.roleTitle.trim()
         ? body.roleTitle.trim()
         : resume.roleTitle;
@@ -159,7 +170,7 @@ export async function POST(req: Request) {
         return NextResponse.json({ error: "Invalid interview turn" }, { status: 400 });
       }
 
-      const resume = await loadUserResumeContext(session.user.id);
+      const resume = await loadUserResumeContext(session.user.id, session.user.email);
       const effectiveRole = parsed.data.roleTitle || resume.roleTitle;
 
       const result = await conductInterviewTurnWithAI(
@@ -182,7 +193,7 @@ export async function POST(req: Request) {
         if (!sessionId) {
           const created = await prisma.interviewSession.create({
             data: {
-              userId: session.user.id,
+              userId: resume.effectiveUserId,
               roleTitle: effectiveRole,
               mode: parsed.data.mode,
               difficulty: parsed.data.difficulty,
@@ -205,7 +216,7 @@ export async function POST(req: Request) {
           });
           await prisma.activityLog.create({
             data: {
-              userId: session.user.id,
+              userId: resume.effectiveUserId,
               action: "Completed AI Mock Interview",
               details: `${effectiveRole} (${result.finalReport?.overallScore ?? 75}%)`,
             },

@@ -62,6 +62,7 @@ export default function InterviewPracticePage() {
   const [tab, setTab] = useState<"INTERVIEW" | "MOCK_TEST">("INTERVIEW");
 
   // Resume Context
+  const [resumeLoading, setResumeLoading] = useState(true);
   const [cvFileName, setCvFileName] = useState<string | null>(null);
   const [resumeSkills, setResumeSkills] = useState<string[]>([]);
   const [roleTitle, setRoleTitle] = useState("Software Engineer");
@@ -105,7 +106,8 @@ export default function InterviewPracticePage() {
         setResumeSkills(Array.isArray(data.skills) ? data.skills : []);
         if (data.roleTitle) setRoleTitle(data.roleTitle);
       })
-      .catch(() => {});
+      .catch(() => {})
+      .finally(() => setResumeLoading(false));
   }, []);
 
   useEffect(() => {
@@ -506,7 +508,7 @@ export default function InterviewPracticePage() {
     : 0;
 
   return (
-    <div className="space-y-6 max-w-4xl mx-auto">
+    <div className="space-y-6 w-full">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">AI Interview &amp; Mock Test</h1>
@@ -546,7 +548,9 @@ export default function InterviewPracticePage() {
           <div className="space-y-1">
             <div className="flex items-center gap-2 text-sm font-medium">
               <FileText className="h-4 w-4 text-primary" />
-              {cvFileName ? (
+              {resumeLoading ? (
+                <span>Loading your resume profile...</span>
+              ) : cvFileName ? (
                 <span>
                   Tailored to your Resume: <span className="text-primary">{cvFileName}</span>
                 </span>
@@ -657,151 +661,201 @@ export default function InterviewPracticePage() {
             </Card>
           )}
 
-          <Card className="overflow-hidden">
-            <CardHeader className="border-b border-border py-3.5 flex-row flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <Bot className="h-4 w-4 text-primary" />
-                <CardTitle className="text-sm">Resume-Based AI Interviewer</CardTitle>
-              </div>
-              <div className="flex flex-wrap items-center gap-1.5">
-                {MODES.map((m) => (
-                  <button
-                    key={m.value}
-                    type="button"
-                    disabled={started && !finalReport}
-                    onClick={() => setMode(m.value)}
-                    className={`rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors cursor-pointer disabled:opacity-60 ${
-                      mode === m.value
-                        ? "border-primary bg-primary/10 text-primary"
-                        : "border-border text-muted-foreground hover:text-foreground"
-                    }`}
-                  >
-                    {m.label}
-                  </button>
-                ))}
-                {started && !finalReport && (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    disabled={loading || messages.length < 2}
-                    onClick={() => sendTurn("", true)}
-                  >
-                    <Flag className="h-3.5 w-3.5 text-amber-500" />
-                    End &amp; Evaluate
-                  </Button>
-                )}
-                {started && (
-                  <Button onClick={startInterview} disabled={loading} variant="outline" size="sm">
-                    <RotateCcw className="h-3.5 w-3.5" />
-                    Restart
-                  </Button>
-                )}
-              </div>
-            </CardHeader>
-
-            <CardContent className="p-6 sm:p-8 flex flex-col items-center space-y-6">
-              <div className="flex flex-col items-center space-y-3 py-1">
-                <div
-                  className={`relative flex h-28 w-28 items-center justify-center rounded-full border-2 transition-all duration-300 ${
-                    aiSpeaking
-                      ? "border-primary bg-primary/15 shadow-[0_0_35px_rgba(37,99,235,0.4)] scale-105"
-                      : loading
-                        ? "border-amber-500/60 bg-amber-500/10"
-                        : listening
-                          ? "border-emerald-500 bg-emerald-500/15 shadow-[0_0_25px_rgba(16,185,129,0.3)]"
-                          : "border-border bg-muted/40"
-                  }`}
-                >
-                  {loading ? (
-                    <Loader2 className="h-10 w-10 animate-spin text-primary" />
-                  ) : aiSpeaking ? (
-                    <AudioWaveform className="h-11 w-11 text-primary animate-pulse" />
-                  ) : (
-                    <Bot className="h-11 w-11 text-primary" />
-                  )}
+          <div className="grid gap-6 lg:grid-cols-12 items-start">
+            <Card className="lg:col-span-8 overflow-hidden">
+              <CardHeader className="border-b border-border py-3.5 flex-row flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <Bot className="h-4 w-4 text-primary" />
+                  <CardTitle className="text-sm">Resume-Based AI Interviewer</CardTitle>
                 </div>
-                <span className="text-sm font-semibold text-foreground">AI Interviewer</span>
-                <span className="text-xs font-medium text-muted-foreground text-center">
-                  {!started
-                    ? "Questions are automatically tailored to your uploaded CV & skills"
-                    : finalReport
-                      ? "Interview completed — review your evaluation above"
-                      : loading
-                        ? "Evaluating your response..."
-                        : aiSpeaking
-                          ? "Interviewer is speaking..."
-                          : countdown !== null
-                            ? `Mic opens in ${countdown}s...`
-                            : listening
-                              ? "Listening to your answer..."
-                              : "Ready — speak or type your answer below"}
-                </span>
-              </div>
-
-              {started && (
-                <div className="w-full space-y-3">
-                  <div className="rounded-xl border border-border bg-muted/30 p-4 space-y-1.5 min-h-[72px]">
-                    <div className="flex items-center gap-2 text-xs font-medium text-primary">
-                      <Bot className="h-3.5 w-3.5" />
-                      <span>AI Interviewer</span>
-                    </div>
-                    <p className="text-sm leading-relaxed text-foreground">{aiSubtitle}</p>
-                  </div>
-
-                  <div className="rounded-xl border border-border bg-background p-4 space-y-1.5 min-h-[72px]">
-                    <div className="flex items-center gap-2 text-xs font-medium text-emerald-600 dark:text-emerald-400">
-                      <User className="h-3.5 w-3.5" />
-                      <span>Your Response</span>
-                    </div>
-                    <p className="text-sm leading-relaxed text-muted-foreground">{humanSubtitle || "—"}</p>
-                  </div>
-                </div>
-              )}
-
-              {!started ? (
-                <Button type="button" size="lg" onClick={startInterview} disabled={loading} className="rounded-full px-8">
-                  <Sparkles className="h-5 w-5" />
-                  Start Resume Interview
-                </Button>
-              ) : !finalReport ? (
-                <div className="w-full space-y-3">
-                  <div className="flex justify-center">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {MODES.map((m) => (
+                    <button
+                      key={m.value}
+                      type="button"
+                      disabled={started && !finalReport}
+                      onClick={() => setMode(m.value)}
+                      className={`rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors cursor-pointer disabled:opacity-60 ${
+                        mode === m.value
+                          ? "border-primary bg-primary/10 text-primary"
+                          : "border-border text-muted-foreground hover:text-foreground"
+                      }`}
+                    >
+                      {m.label}
+                    </button>
+                  ))}
+                  {started && !finalReport && (
                     <Button
                       type="button"
-                      size="lg"
-                      variant={listening ? "destructive" : "default"}
-                      disabled={loading}
-                      onClick={toggleMic}
-                      className="rounded-full px-8"
+                      variant="outline"
+                      size="sm"
+                      disabled={loading || messages.length < 2}
+                      onClick={() => sendTurn("", true)}
                     >
-                      {listening ? <MicOff className="h-5 w-5" /> : <Mic className="h-5 w-5" />}
-                      {listening ? "Stop & Send" : "Tap to Speak"}
+                      <Flag className="h-3.5 w-3.5 text-amber-500" />
+                      End &amp; Evaluate
                     </Button>
-                  </div>
-
-                  <form
-                    onSubmit={(e) => {
-                      e.preventDefault();
-                      sendTurn(typedAnswer);
-                    }}
-                    className="flex gap-2"
-                  >
-                    <Input
-                      value={typedAnswer}
-                      onChange={(e) => setTypedAnswer(e.target.value)}
-                      placeholder="Or type your interview answer here..."
-                      disabled={loading}
-                    />
-                    <Button type="submit" variant="outline" disabled={loading || typedAnswer.trim().length < 2}>
-                      <Send className="h-4 w-4" />
-                      Send
+                  )}
+                  {started && (
+                    <Button onClick={startInterview} disabled={loading} variant="outline" size="sm">
+                      <RotateCcw className="h-3.5 w-3.5" />
+                      Restart
                     </Button>
-                  </form>
+                  )}
                 </div>
-              ) : null}
-            </CardContent>
-          </Card>
+              </CardHeader>
+
+              <CardContent className="p-6 sm:p-8 flex flex-col items-center space-y-6">
+                <div className="flex flex-col items-center space-y-3 py-1">
+                  <div
+                    className={`relative flex h-28 w-28 items-center justify-center rounded-full border-2 transition-all duration-300 ${
+                      aiSpeaking
+                        ? "border-primary bg-primary/15 shadow-[0_0_35px_rgba(37,99,235,0.4)] scale-105"
+                        : loading
+                          ? "border-amber-500/60 bg-amber-500/10"
+                          : listening
+                            ? "border-emerald-500 bg-emerald-500/15 shadow-[0_0_25px_rgba(16,185,129,0.3)]"
+                            : "border-border bg-muted/40"
+                    }`}
+                  >
+                    {loading ? (
+                      <Loader2 className="h-10 w-10 animate-spin text-primary" />
+                    ) : aiSpeaking ? (
+                      <AudioWaveform className="h-11 w-11 text-primary animate-pulse" />
+                    ) : (
+                      <Bot className="h-11 w-11 text-primary" />
+                    )}
+                  </div>
+                  <span className="text-sm font-semibold text-foreground">AI Interviewer</span>
+                  <span className="text-xs font-medium text-muted-foreground text-center">
+                    {!started
+                      ? "Questions are automatically tailored to your uploaded CV & skills"
+                      : finalReport
+                        ? "Interview completed — review your evaluation above"
+                        : loading
+                          ? "Evaluating your response..."
+                          : aiSpeaking
+                            ? "Interviewer is speaking..."
+                            : countdown !== null
+                              ? `Mic opens in ${countdown}s...`
+                              : listening
+                                ? "Listening to your answer..."
+                                : "Ready — speak or type your answer below"}
+                  </span>
+                </div>
+
+                {started && (
+                  <div className="w-full space-y-3">
+                    <div className="rounded-xl border border-border bg-muted/30 p-4 space-y-1.5 min-h-[72px]">
+                      <div className="flex items-center gap-2 text-xs font-medium text-primary">
+                        <Bot className="h-3.5 w-3.5" />
+                        <span>AI Interviewer</span>
+                      </div>
+                      <p className="text-sm leading-relaxed text-foreground">{aiSubtitle}</p>
+                    </div>
+
+                    <div className="rounded-xl border border-border bg-background p-4 space-y-1.5 min-h-[72px]">
+                      <div className="flex items-center gap-2 text-xs font-medium text-emerald-600 dark:text-emerald-400">
+                        <User className="h-3.5 w-3.5" />
+                        <span>Your Response</span>
+                      </div>
+                      <p className="text-sm leading-relaxed text-muted-foreground">{humanSubtitle || "—"}</p>
+                    </div>
+                  </div>
+                )}
+
+                {!started ? (
+                  <Button type="button" size="lg" onClick={startInterview} disabled={loading} className="rounded-full px-8">
+                    <Sparkles className="h-5 w-5" />
+                    Start Resume Interview
+                  </Button>
+                ) : !finalReport ? (
+                  <div className="w-full space-y-3">
+                    <div className="flex justify-center">
+                      <Button
+                        type="button"
+                        size="lg"
+                        variant={listening ? "destructive" : "default"}
+                        disabled={loading}
+                        onClick={toggleMic}
+                        className="rounded-full px-8"
+                      >
+                        {listening ? <MicOff className="h-5 w-5" /> : <Mic className="h-5 w-5" />}
+                        {listening ? "Stop & Send" : "Tap to Speak"}
+                      </Button>
+                    </div>
+
+                    <form
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        sendTurn(typedAnswer);
+                      }}
+                      className="flex gap-2"
+                    >
+                      <Input
+                        value={typedAnswer}
+                        onChange={(e) => setTypedAnswer(e.target.value)}
+                        placeholder="Or type your interview answer here..."
+                        disabled={loading}
+                      />
+                      <Button type="submit" variant="outline" disabled={loading || typedAnswer.trim().length < 2}>
+                        <Send className="h-4 w-4" />
+                        Send
+                      </Button>
+                    </form>
+                  </div>
+                ) : null}
+              </CardContent>
+            </Card>
+
+            {/* Right Sidebar: Session Guide & Evaluation Rubric */}
+            <div className="lg:col-span-4 space-y-4">
+              <Card>
+                <CardHeader className="pb-3">
+                  <CardTitle className="text-sm">Session Overview</CardTitle>
+                  <CardDescription className="text-xs">
+                    5-question adaptive interview based on your resume.
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-3 text-xs">
+                  <div className="flex justify-between py-1.5 border-b border-border/60">
+                    <span className="text-muted-foreground">Active Round</span>
+                    <span className="font-medium">{MODES.find((m) => m.value === mode)?.label}</span>
+                  </div>
+                  <div className="flex justify-between py-1.5 border-b border-border/60">
+                    <span className="text-muted-foreground">Questions Answered</span>
+                    <span className="font-medium">
+                      {messages.filter((m) => m.role === "candidate").length} / 5
+                    </span>
+                  </div>
+                  <div className="flex justify-between py-1.5">
+                    <span className="text-muted-foreground">Response Modes</span>
+                    <span className="font-medium">Voice &amp; Text</span>
+                  </div>
+                </CardContent>
+              </Card>
+
+              <Card>
+                <CardHeader className="pb-3">
+                  <CardTitle className="text-sm">Evaluation Criteria</CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-2.5 text-xs text-muted-foreground">
+                  <div className="rounded-lg border border-border/70 bg-muted/20 p-2.5">
+                    <p className="font-medium text-foreground">Technical Depth</p>
+                    <p>Accuracy on your resume stack, architecture &amp; edge cases.</p>
+                  </div>
+                  <div className="rounded-lg border border-border/70 bg-muted/20 p-2.5">
+                    <p className="font-medium text-foreground">Communication</p>
+                    <p>Clarity, structure, and concise explanation of projects.</p>
+                  </div>
+                  <div className="rounded-lg border border-border/70 bg-muted/20 p-2.5">
+                    <p className="font-medium text-foreground">Problem Solving</p>
+                    <p>Trade-offs, debugging approach, and real-world metrics.</p>
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
+          </div>
         </>
       ) : (
         <Card>
