@@ -256,88 +256,80 @@ function getDemoFallbackData(userId: string) {
           careerReadinessScore: 20,
           updatedAt: new Date(),
         },
-      latestResume: {
-        id: "demo-resume-1",
-        userId,
-        fileName: "Aarav_Sharma_Resume_2026.pdf",
-        fileSize: 214500,
-        rawText: "Aarav Sharma | B.Tech CSE | TypeScript, React, Next.js, Node.js, PostgreSQL, Python, Docker",
-        atsScore: 84,
-        overallScore: 82,
-        summary: "Strong full-stack engineering profile. Add Redis & System Design depth to boost SDE-1 shortlisting.",
-        parsedData: {
-          name: "Aarav Sharma",
-          education: ["B.Tech CSE, NIT Bengaluru (CGPA 8.74)"],
-          skills: ["TypeScript", "React", "Next.js", "Node.js", "PostgreSQL", "Python", "Docker"],
-          projects: ["Distributed Task Queue", "Campus Connect Portal"],
-          experience: ["Software Engineering Intern at FinStack"],
-        },
-        skillGaps: [
-          { skill: "Redis & Caching", priority: "High", reason: "Required for SDE-1 backend roles" },
-          { skill: "System Design", priority: "High", reason: "Key technical interview topic" },
-        ],
-        strengths: ["Strong TypeScript + Next.js stack", "8.74 CGPA"],
-        suggestions: ["Quantify latency & throughput metrics in project bullets."],
-        isDemoMode: true,
-        createdAt: new Date(),
-      },
+      latestResume: isSeededDemo
+        ? {
+            id: "demo-resume-1",
+            userId,
+            fileName: "Aarav_Sharma_Resume_2026.pdf",
+            fileSize: 214500,
+            rawText: "Aarav Sharma | B.Tech CSE | TypeScript, React, Next.js, Node.js, PostgreSQL, Python, Docker",
+            atsScore: 84,
+            overallScore: 82,
+            summary: "Strong full-stack engineering profile. Add Redis & System Design depth to boost SDE-1 shortlisting.",
+            parsedData: {
+              name: "Aarav Sharma",
+              education: ["B.Tech CSE, NIT Bengaluru (CGPA 8.74)"],
+              skills: ["TypeScript", "React", "Next.js", "Node.js", "PostgreSQL", "Python", "Docker"],
+              projects: ["Distributed Task Queue", "Campus Connect Portal"],
+              experience: ["Software Engineering Intern at FinStack"],
+            },
+            skillGaps: [
+              { skill: "Redis & Caching", priority: "High", reason: "Required for SDE-1 backend roles" },
+              { skill: "System Design", priority: "High", reason: "Key technical interview topic" },
+            ],
+            strengths: ["Strong TypeScript + Next.js stack", "8.74 CGPA"],
+            suggestions: ["Quantify latency & throughput metrics in project bullets."],
+            isDemoMode: true,
+            createdAt: new Date(),
+          }
+        : null,
       opportunities: DEMO_OPPORTUNITIES,
-      applications: [
-        {
-          id: "demo-app-1",
-          userId,
-          opportunityId: "demo-opp-1",
-          status: "SHORTLISTED" as const,
-          matchScore: 84,
-          coverNote: "Built full-stack payment workflows.",
-          appliedAt: new Date(Date.now() - 3 * 86400000),
-          updatedAt: new Date(),
-          opportunity: DEMO_OPPORTUNITIES[0],
-        },
-      ],
-      roadmaps: [
-        {
-          id: "demo-roadmap-1",
-          userId,
-          targetRole: "Full Stack SDE-1",
-          currentLevel: "Intermediate",
-          estimatedWeeks: 6,
-          progress: 33,
-          isDemoMode: true,
-          createdAt: new Date(),
-          updatedAt: new Date(),
-          milestones: [
-            { id: "m1", roadmapId: "demo-roadmap-1", weekNumber: 1, title: "Advanced TypeScript & API Design", description: "Zod validation and REST contracts.", skills: ["TypeScript", "Zod"], resources: [{ title: "TypeScript Deep Dive", type: "Docs" }], completed: true, order: 1 },
-            { id: "m2", roadmapId: "demo-roadmap-1", weekNumber: 2, title: "PostgreSQL Indexing & Optimization", description: "B-Tree indexes & EXPLAIN ANALYZE.", skills: ["PostgreSQL", "SQL"], resources: [{ title: "Use The Index, Luke", type: "Guide" }], completed: true, order: 2 },
-            { id: "m3", roadmapId: "demo-roadmap-1", weekNumber: 3, title: "Redis Caching & Async Queues", description: "Cache-aside patterns and job queues.", skills: ["Redis", "BullMQ"], resources: [{ title: "Redis University", type: "Course" }], completed: false, order: 3 },
-            { id: "m4", roadmapId: "demo-roadmap-1", weekNumber: 4, title: "System Design Fundamentals", description: "Load balancers, sharding, and caching.", skills: ["System Design"], resources: [{ title: "System Design Primer", type: "GitHub" }], completed: false, order: 4 },
-          ],
-        },
-      ],
-      interviews: [
-        {
-          id: "demo-int-1",
-          userId,
-          roleTitle: "Full Stack SDE-1",
-          difficulty: "Medium",
-          mode: "TECHNICAL" as const,
-          questions: [],
-          answers: [],
-          feedback: { summary: "Strong architectural clarity." },
-          overallScore: 84,
-          status: "COMPLETED",
-          isDemoMode: true,
-          createdAt: new Date(Date.now() - 2 * 86400000),
-          completedAt: new Date(),
-        },
-      ],
-      notifications: [
-        { id: "n1", userId, title: "Shortlisted at Razorpay!", message: "Your SDE-1 application has been shortlisted.", type: "SUCCESS", read: false, link: "/dashboard/applications", createdAt: new Date() },
-        { id: "n2", userId, title: "Deadline Approaching", message: "Atlassian Backend Intern closes in 8 days.", type: "WARNING", read: false, link: "/dashboard/opportunities", createdAt: new Date() },
-      ],
-      activities: [
-        { id: "a1", userId, action: "Completed AI Mock Interview", details: "Full Stack SDE-1 (84%)", createdAt: new Date() },
-        { id: "a2", userId, action: "Analyzed Resume PDF", details: "ATS Score: 84/100", createdAt: new Date() },
-      ],
+      applications: isSeededDemo
+        ? [
+            {
+              id: "demo-app-1",
+              userId,
+              opportunityId: "demo-opp-1",
+              status: "SHORTLISTED" as const,
+              matchScore: 84,
+              coverNote: "Built full-stack payment workflows.",
+              appliedAt: new Date(Date.now() - 3 * 86400000),
+              updatedAt: new Date(),
+              opportunity: DEMO_OPPORTUNITIES[0],
+            },
+          ]
+        : [],
+      roadmaps: [],
+      interviews: isSeededDemo
+        ? [
+            {
+              id: "demo-int-1",
+              userId,
+              roleTitle: "Full Stack SDE-1",
+              difficulty: "Medium",
+              mode: "TECHNICAL" as const,
+              questions: [],
+              answers: [],
+              feedback: { summary: "Strong architectural clarity." },
+              overallScore: 84,
+              status: "COMPLETED",
+              isDemoMode: true,
+              createdAt: new Date(Date.now() - 2 * 86400000),
+              completedAt: new Date(),
+            },
+          ]
+        : [],
+      notifications: isSeededDemo
+        ? [
+            { id: "n1", userId, title: "Shortlisted at Razorpay!", message: "Your SDE-1 application has been shortlisted.", type: "SUCCESS", read: false, link: "/dashboard/applications", createdAt: new Date() },
+            { id: "n2", userId, title: "Deadline Approaching", message: "Atlassian Backend Intern closes in 8 days.", type: "WARNING", read: false, link: "/dashboard/opportunities", createdAt: new Date() },
+          ]
+        : [],
+      activities: isSeededDemo
+        ? [
+            { id: "a1", userId, action: "Completed AI Mock Interview", details: "Full Stack SDE-1 (84%)", createdAt: new Date() },
+            { id: "a2", userId, action: "Analyzed Resume PDF", details: "ATS Score: 84/100", createdAt: new Date() },
+          ]
+        : [],
   };
 }
