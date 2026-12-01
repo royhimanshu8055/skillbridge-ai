@@ -814,7 +814,7 @@ export default function InterviewPracticePage() {
                 <CardHeader className="pb-3">
                   <CardTitle className="text-sm">Session Overview</CardTitle>
                   <CardDescription className="text-xs">
-                    5-question adaptive interview based on your resume.
+                    6-question project deep-dive interview based on your resume.
                   </CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-3 text-xs">
@@ -825,7 +825,7 @@ export default function InterviewPracticePage() {
                   <div className="flex justify-between py-1.5 border-b border-border/60">
                     <span className="text-muted-foreground">Questions Answered</span>
                     <span className="font-medium">
-                      {messages.filter((m) => m.role === "candidate").length} / 5
+                      {messages.filter((m) => m.role === "candidate").length} / 6
                     </span>
                   </div>
                   <div className="flex justify-between py-1.5">

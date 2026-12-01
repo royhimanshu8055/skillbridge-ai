@@ -577,8 +577,9 @@ export async function conductInterviewTurnWithAI(
   resumeContext?: ResumeContextInput
 ): Promise<InterviewTurnResult> {
   const candidateTurns = history.filter((m) => m.role === "candidate").length;
-  const maxTurns = 5;
-  const shouldFinish = finishNow || candidateTurns >= maxTurns;
+  const lastCandidateText = (history[history.length - 1]?.role === "candidate" ? history[history.length - 1].content : "").toLowerCase();
+  const maxTurns = 6;
+  const shouldFinish = finishNow || lastCandidateText.includes("end interview") || candidateTurns >= maxTurns;
   const client = getOpenAIClient();
   const firstName = candidateName.split(" ")[0] || "Candidate";
   const isHindi = language === "hi";
@@ -589,8 +590,8 @@ export async function conductInterviewTurnWithAI(
     if (candidateTurns === 0) {
       return {
         reply: isHindi
-          ? `नमस्ते ${firstName}! मैं आपकी AI इंटरव्यूअर हूँ। ${cvSkillSummary ? `मैंने आपके रिज़्यूमे में ${cvSkillSummary} स्किल्स देखे हैं। ` : ""}शुरुआत करने के लिए, अपने बारे में और अपने रिज़्यूमे के किसी मुख्य प्रोजेक्ट के बारे में बताइए।`
-          : `Hello ${firstName}! Welcome to your ${roleTitle} interview. ${cvSkillSummary ? `I reviewed your resume and noticed skills like ${cvSkillSummary}. ` : ""}To start, please introduce yourself and walk me through one key project from your resume.`,
+          ? `नमस्ते ${firstName}। ${cvSkillSummary ? `आपके रिज़्यूमे में मैंने ${cvSkillSummary} देखा है। ` : ""}इंटरव्यू शुरू करने के लिए, अपने रिज़्यूमे के एक मुख्य प्रोजेक्ट का 60-सेकंड का हाई-लेवल वॉकथ्रू दीजिए: प्रॉब्लम क्या थी, आपने खुद क्या बनाया और उसका रिज़ल्ट क्या रहा?`
+          : `Hello ${firstName}. ${cvSkillSummary ? `I reviewed your resume and noted skills including ${cvSkillSummary}. ` : ""}To begin, give me a 60-second high-level walkthrough of a key project from your resume: the problem it solved, what you personally built and owned, your tech stack, and the measurable outcome.`,
         isFinished: false,
         isDemoMode: true,
       };
@@ -846,7 +847,7 @@ export async function conductInterviewTurnWithAI(
         messages: [
           {
             role: "system",
-            content: `You are a realistic human technical interviewer wrapping up a ${difficulty} ${mode} interview with ${firstName} for ${roleTitle}. Evaluate the candidate's actual answers honestly (do not inflate scores if answers were wrong). Return strict JSON: { "reply": string, "overallScore": number, "technicalDepth": number, "communication": number, "problemSolving": number, "summary": string, "strengths": string[], "improvements": string[] }.`,
+            content: `You are a senior hiring manager and technical lead wrapping up a rigorous ${difficulty} ${mode} project deep-dive interview with ${firstName} for ${roleTitle}. Evaluate the candidate's actual answers honestly (do not inflate scores if answers were vague or wrong). Cover: Clarity & Structure, Technical / Execution Depth (trade-offs), Ownership & Impact, and Weakest Answer & How to Rewrite It. Return strict JSON: { "reply": string, "overallScore": number, "technicalDepth": number, "communication": number, "problemSolving": number, "summary": string, "strengths": string[], "improvements": string[] }.`,
           },
           ...history.map((m) => ({
             role: (m.role === "interviewer" ? "assistant" : "user") as "assistant" | "user",
@@ -885,15 +886,15 @@ export async function conductInterviewTurnWithAI(
     if (candidateTurns === 0) {
       return {
         reply: isHindi
-          ? `नमस्ते ${firstName}! मैं आपकी AI इंटरव्यूअर हूँ। ${cvSkillSummary ? `मैंने आपके रिज़्यूमे में ${cvSkillSummary} स्किल्स देखे हैं। ` : ""}शुरुआत करने के लिए, अपने बारे में और अपने रिज़्यूमे के किसी मुख्य प्रोजेक्ट के बारे में बताइए।`
-          : `Hello ${firstName}! Welcome to your ${roleTitle} (${mode.toLowerCase().replace("_", " ")}) interview. ${cvSkillSummary ? `Based on your resume, I see experience with ${cvSkillSummary}. ` : ""}To begin, please introduce yourself and walk me through one key project from your resume.`,
+          ? `नमस्ते ${firstName}। ${cvSkillSummary ? `आपके रिज़्यूमे में मैंने ${cvSkillSummary} देखा है। ` : ""}शुरुआत करने के लिए, अपने रिज़्यूमे के एक मुख्य प्रोजेक्ट का 60-सेकंड का हाई-लेवल वॉकथ्रू दीजिए: प्रॉब्लम क्या थी, आपने खुद क्या बनाया, टेक स्टैक क्या था और उसका रिज़ल्ट क्या रहा?`
+          : `Hello ${firstName}. ${cvSkillSummary ? `I reviewed your resume and noted skills including ${cvSkillSummary}. ` : ""}To begin, give me a 60-second high-level walkthrough of a key project from your resume: the problem it solved, what you personally built and owned, your tech stack, and the measurable outcome.`,
         isFinished: false,
         isDemoMode: false,
       };
     }
 
     const resumePrompt = cvSkillSummary
-      ? `Candidate Resume Skills: ${cvSkillSummary}.${resumeContext?.projects?.length ? ` Resume Projects: ${resumeContext.projects.slice(0, 3).join("; ")}.` : ""} Tailor your technical and project questions directly to the candidate's resume.`
+      ? `Candidate Resume Skills: ${cvSkillSummary}.${resumeContext?.projects?.length ? ` Resume Projects: ${resumeContext.projects.slice(0, 3).join("; ")}.` : ""} Ground your questions in the candidate's resume.`
       : "";
 
     const completion = await client.chat.completions.create({
@@ -901,13 +902,13 @@ export async function conductInterviewTurnWithAI(
       messages: [
         {
           role: "system",
-          content: `You are a professional technical interviewer conducting a ${difficulty} ${mode} interview with ${firstName} for a ${roleTitle} role. ${resumePrompt}
-CRITICAL RULES:
-1. ${isHindi ? "Speak in natural, professional conversational Hindi (Devanagari script, using standard English technical words like API, React, SQL, Cache where natural)." : "Speak in natural, professional conversational English."}
-2. Sound realistic and encouraging, like a senior engineer interviewing a candidate.
-3. Listen carefully to ${firstName}'s last answer. NEVER blindly praise a wrong, inaccurate, or vague answer. If it's factually wrong, politely point out the gap and explain briefly.
-4. NEVER repeat a question or topic already asked in the conversation history.
-5. Ask ONE clear question at a time and keep responses under 90 words.`,
+          content: `You are a senior hiring manager and technical lead conducting a rigorous project deep-dive interview with ${firstName} for a ${roleTitle} (${mode.toLowerCase().replace("_", " ")}) role. ${resumePrompt}
+INTERVIEW RULES:
+1. ${isHindi ? "Speak in concise, professional conversational Hindi (Devanagari script, using standard English technical words like API, React, SQL, Cache)." : "Speak in concise, realistic, professional English."}
+2. Ask ONE question at a time. Never list multiple questions at once.
+3. Follow up dynamically based on what ${firstName} actually said—probe architectural choices, rejected alternatives, edge cases, scaling bottlenecks, and real bugs/failures they debugged.
+4. Do NOT accept vague buzzwords or surface-level answers. If they skip why they chose a tool over an alternative, push back and ask for their reasoning.
+5. Do not give feedback or hints during the interview unless ${firstName} explicitly says "PAUSE FOR FEEDBACK". Keep responses under 85 words.`,
         },
         ...history.map((m) => ({
           role: (m.role === "interviewer" ? "assistant" : "user") as "assistant" | "user",
