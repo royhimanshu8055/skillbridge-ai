@@ -34,7 +34,6 @@ export default async function PublicProfilePage({
   let name = "Aarav Sharma";
   let email = "aarav.sharma@nitb.edu.in";
   let image: string | null = null;
-  let headline = "";
   let workStatus = "";
   let companyName = "";
   let companyRole = "";
@@ -83,7 +82,6 @@ export default async function PublicProfilePage({
       | null;
 
     if (p) {
-      headline = p.headline || "";
       workStatus = p.workStatus || "";
       companyName = p.companyName || "";
       companyRole = p.companyRole || "";
@@ -168,8 +166,6 @@ export default async function PublicProfilePage({
                     <p className="text-sm font-medium text-muted-foreground">
                       {[companyRole, companyName ? `at ${companyName}` : ""].filter(Boolean).join(" ")}
                     </p>
-                  ) : headline ? (
-                    <p className="text-sm font-medium text-muted-foreground">{headline}</p>
                   ) : null}
                   <div className="flex flex-wrap items-center gap-4 text-xs text-muted-foreground pt-1">
                     {experienceLevel && (
