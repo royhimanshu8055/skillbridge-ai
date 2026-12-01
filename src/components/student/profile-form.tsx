@@ -781,6 +781,13 @@ export function ProfileForm({
               <label className="text-sm font-medium">Phone</label>
               <Input {...register("phone")} />
             </div>
+            <div className="space-y-1.5 sm:col-span-2">
+              <label className="text-sm font-medium">Professional Headline</label>
+              <Input
+                placeholder="e.g. Software Engineer • React & Node.js Developer"
+                {...register("headline")}
+              />
+            </div>
             <div className="space-y-1.5">
               <label className="text-sm font-medium">Experience</label>
               <select
