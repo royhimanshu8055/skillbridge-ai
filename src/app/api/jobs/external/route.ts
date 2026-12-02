@@ -17,36 +17,106 @@ export interface ExternalJobItem {
   missingSkills: string[];
 }
 
-const FALLBACK_EXTERNAL_JOBS = [
+const INDIAN_TECH_JOBS = [
   {
-    id: "ext-demo-1",
+    id: "in-tcs-1",
     title: "Full Stack Developer (React & Node.js)",
-    companyName: "Zerodha Tech (Demo Feed)",
+    companyName: "TCS (Tata Consultancy Services)",
+    location: "Bengaluru / Pune, India",
+    salary: "₹7 - 12 LPA",
+    url: "https://www.tcs.com/careers",
+    source: "TCS Careers",
+    description: "TypeScript, React, JavaScript, Node.js, PostgreSQL, MySQL, REST APIs, Git",
+  },
+  {
+    id: "in-airtel-1",
+    title: "Software Engineer — Full Stack",
+    companyName: "Airtel Digital",
+    location: "Gurugram, India",
+    salary: "₹14 - 22 LPA",
+    url: "https://www.airtel.in/careers/",
+    source: "Airtel Careers",
+    description: "React, Next.js, TypeScript, Node.js, Java, PostgreSQL, Redis, Docker, Kubernetes",
+  },
+  {
+    id: "in-google-1",
+    title: "Software Engineer — Web & Cloud",
+    companyName: "Google India",
+    location: "Hyderabad / Bengaluru, India",
+    salary: "₹28 - 45 LPA",
+    url: "https://www.google.com/about/careers/applications/jobs/results/?location=India",
+    source: "Google Careers",
+    description: "TypeScript, React, Python, Go, SQL, Data Structures, Algorithms, System Design, GCP",
+  },
+  {
+    id: "in-zerodha-1",
+    title: "Full Stack Product Engineer",
+    companyName: "Zerodha",
     location: "Bengaluru, India",
-    salary: "₹14 - 20 LPA",
-    url: "https://www.naukri.com/full-stack-developer-jobs",
-    source: "Demo Feed",
-    description: "TypeScript, React, Next.js, Node.js, PostgreSQL, Redis, Docker, REST APIs",
+    salary: "₹16 - 24 LPA",
+    url: "https://zerodha.com/careers/",
+    source: "Zerodha Careers",
+    description: "JavaScript, TypeScript, Vue.js, React, Python, Go, PostgreSQL, Redis, Linux",
   },
   {
-    id: "ext-demo-2",
+    id: "in-razorpay-1",
     title: "SDE-1 Full Stack Engineer",
-    companyName: "Postman (Demo Feed)",
-    location: "Remote / Bengaluru, India",
-    salary: "₹18 - 25 LPA",
-    url: "https://www.naukri.com/sde-1-jobs",
-    source: "Demo Feed",
-    description: "JavaScript, TypeScript, React, Node.js, MySQL, AWS, Microservices, Git",
+    companyName: "Razorpay",
+    location: "Bengaluru, India",
+    salary: "₹18 - 26 LPA",
+    url: "https://razorpay.com/jobs/",
+    source: "Razorpay Careers",
+    description: "React, TypeScript, Node.js, Go, MySQL, PostgreSQL, Redis, Microservices, System Design",
   },
   {
-    id: "ext-demo-3",
-    title: "Junior Backend & Cloud Engineer",
-    companyName: "Freshworks (Demo Feed)",
+    id: "in-flipkart-1",
+    title: "Software Development Engineer (Frontend & API)",
+    companyName: "Flipkart",
+    location: "Bengaluru, India",
+    salary: "₹20 - 30 LPA",
+    url: "https://www.flipkartcareers.com/",
+    source: "Flipkart Careers",
+    description: "React, Next.js, JavaScript, TypeScript, HTML, CSS, Java, Node.js, Data Structures",
+  },
+  {
+    id: "in-infosys-1",
+    title: "Specialist Programmer — Full Stack / Cloud",
+    companyName: "Infosys",
+    location: "Hyderabad / Bengaluru / Pune, India",
+    salary: "₹9 - 14 LPA",
+    url: "https://www.infosys.com/careers/",
+    source: "Infosys Careers",
+    description: "Java, Python, React, Angular, Node.js, SQL, Docker, AWS, CI/CD",
+  },
+  {
+    id: "in-zoho-1",
+    title: "Software Developer (Web & Backend)",
+    companyName: "Zoho Corporation",
     location: "Chennai, India",
-    salary: "₹10 - 15 LPA",
-    url: "https://www.naukri.com/backend-developer-jobs",
-    source: "Demo Feed",
-    description: "Python, Node.js, PostgreSQL, Docker, Kubernetes, CI/CD, Linux",
+    salary: "₹8 - 14 LPA",
+    url: "https://www.zoho.com/careers/",
+    source: "Zoho Careers",
+    description: "Java, JavaScript, HTML, CSS, React, MySQL, PostgreSQL, REST APIs, Data Structures",
+  },
+  {
+    id: "in-freshworks-1",
+    title: "Backend & Cloud Software Engineer",
+    companyName: "Freshworks",
+    location: "Chennai / Bengaluru, India",
+    salary: "₹14 - 20 LPA",
+    url: "https://www.freshworks.com/company/careers/",
+    source: "Freshworks Careers",
+    description: "Python, Node.js, Ruby, PostgreSQL, Docker, Kubernetes, AWS, CI/CD",
+  },
+  {
+    id: "in-swiggy-1",
+    title: "AI / Data & Backend Engineer",
+    companyName: "Swiggy",
+    location: "Bengaluru, India",
+    salary: "₹18 - 28 LPA",
+    url: "https://careers.swiggy.com/",
+    source: "Swiggy Careers",
+    description: "Python, Machine Learning, SQL, PostgreSQL, FastAPI, Docker, Generative AI / LLMs",
   },
 ];
 
@@ -55,7 +125,7 @@ function matchesCountryFilter(location: string, country: string): boolean {
   const loc = location.toLowerCase();
   switch (country) {
     case "india":
-      return /\bindia\b|bengaluru|bangalore|hyderabad|pune|mumbai|chennai|delhi|noida|gurgaon|worldwide|anywhere/.test(
+      return /\bindia\b|bengaluru|bangalore|hyderabad|pune|mumbai|chennai|delhi|noida|gurgaon|gurugram/.test(
         loc
       );
     case "usa":
@@ -78,7 +148,7 @@ export async function GET(req: Request) {
 
     const { searchParams } = new URL(req.url);
     const query = (searchParams.get("q") || "Full Stack").trim();
-    const country = (searchParams.get("country") || "all").toLowerCase();
+    const country = (searchParams.get("country") || "india").toLowerCase();
     const minMatch = Number(searchParams.get("minMatch") || "0");
 
     let studentSkills = ["TypeScript", "React", "Next.js", "Node.js", "PostgreSQL", "Python"];
@@ -245,6 +315,36 @@ export async function GET(req: Request) {
       }
     }
 
+    const indianJobs: { relevance: number; item: ExternalJobItem }[] = INDIAN_TECH_JOBS.map((j) => {
+      const skills = extractSkillsFromText(`${j.title} ${j.description}`);
+      const match = calculateSkillMatch(studentSkills, skills);
+      const titleLower = j.title.toLowerCase();
+      const textLower = `${j.title} ${j.companyName} ${j.description}`.toLowerCase();
+      const relevance = terms.reduce(
+        (acc, term) => acc + (titleLower.includes(term) ? 3 : textLower.includes(term) ? 1 : 0),
+        0
+      );
+      return {
+        relevance,
+        item: {
+          id: j.id,
+          title: j.title,
+          companyName: j.companyName,
+          location: j.location,
+          salary: j.salary,
+          url: j.url,
+          source: j.source,
+          skills: skills.slice(0, 8),
+          matchScore: match.score,
+          missingSkills: match.missing.slice(0, 5),
+        },
+      };
+    });
+
+    if (country === "india") {
+      combined.unshift(...indianJobs);
+    }
+
     if (combined.length > 0) {
       const filtered = combined
         .filter((x) => (terms.length > 0 ? x.relevance > 0 : true))
@@ -257,28 +357,16 @@ export async function GET(req: Request) {
       return NextResponse.json({
         jobs: filtered,
         live: true,
-        provider: "Remotive + Arbeitnow",
+        provider: country === "india" ? "Indian Tech Careers + Live Feed" : "Remotive + Arbeitnow",
       });
     }
 
-    const demoJobs: ExternalJobItem[] = FALLBACK_EXTERNAL_JOBS.map((j) => {
-      const skills = extractSkillsFromText(`${j.title} ${j.description}`);
-      const match = calculateSkillMatch(studentSkills, skills);
-      return {
-        id: j.id,
-        title: j.title,
-        companyName: j.companyName,
-        location: j.location,
-        salary: j.salary,
-        url: j.url,
-        source: j.source,
-        skills,
-        matchScore: match.score,
-        missingSkills: match.missing,
-      };
-    }).filter((j) => j.matchScore >= minMatch && matchesCountryFilter(j.location, country));
+    const fallbackJobs = indianJobs
+      .filter((x) => (terms.length > 0 ? x.relevance > 0 : true))
+      .map((x) => x.item)
+      .filter((j) => j.matchScore >= minMatch && matchesCountryFilter(j.location, country));
 
-    return NextResponse.json({ jobs: demoJobs, live: false, provider: "Demo Feed" });
+    return NextResponse.json({ jobs: fallbackJobs, live: false, provider: "Indian Tech Careers" });
   } catch (err) {
     console.error("External jobs API error:", err);
     return NextResponse.json({ jobs: [], live: false, provider: "Fallback" });

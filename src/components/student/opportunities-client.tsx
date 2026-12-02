@@ -62,7 +62,7 @@ export function OpportunitiesClient({
 
   // External live job search state
   const [extQuery, setExtQuery] = useState("Full Stack");
-  const [extCountry, setExtCountry] = useState("all");
+  const [extCountry, setExtCountry] = useState("india");
   const [extMinMatch, setExtMinMatch] = useState("0");
   const [extLoading, setExtLoading] = useState(false);
   const [extJobs, setExtJobs] = useState<ExternalJob[]>([]);
@@ -303,8 +303,8 @@ export function OpportunitiesClient({
               }}
               className="h-9 rounded-lg border border-border bg-background px-3 text-sm"
             >
+              <option value="india">India</option>
               <option value="all">All Countries</option>
-              <option value="india">India / Worldwide</option>
               <option value="usa">USA / Americas</option>
               <option value="europe">Europe / EMEA</option>
               <option value="remote">Remote / Worldwide</option>
