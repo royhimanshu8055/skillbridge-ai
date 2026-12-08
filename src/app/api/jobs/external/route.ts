@@ -118,6 +118,66 @@ const INDIAN_TECH_JOBS = [
     source: "Swiggy Careers",
     description: "Python, Machine Learning, SQL, PostgreSQL, FastAPI, Docker, Generative AI / LLMs",
   },
+  {
+    id: "in-microsoft-1",
+    title: "Software Engineer — Full Stack & Cloud",
+    companyName: "Microsoft India",
+    location: "Hyderabad / Bengaluru / Noida, India",
+    salary: "₹26 - 42 LPA",
+    url: "https://jobs.careers.microsoft.com/global/en/search?lc=India",
+    source: "Microsoft Careers",
+    description: "TypeScript, React, C#, Java, Python, Azure, System Design, Data Structures, Algorithms",
+  },
+  {
+    id: "in-amazon-1",
+    title: "Software Development Engineer (SDE-1)",
+    companyName: "Amazon India",
+    location: "Bengaluru / Hyderabad / Chennai, India",
+    salary: "₹24 - 38 LPA",
+    url: "https://www.amazon.jobs/en/locations/india",
+    source: "Amazon Jobs",
+    description: "Java, Python, TypeScript, React, AWS, Distributed Systems, Data Structures, Algorithms",
+  },
+  {
+    id: "in-wipro-1",
+    title: "Project Engineer — Full Stack Web",
+    companyName: "Wipro",
+    location: "Bengaluru / Pune / Hyderabad, India",
+    salary: "₹6.5 - 11 LPA",
+    url: "https://careers.wipro.com/",
+    source: "Wipro Careers",
+    description: "Java, JavaScript, React, Node.js, SQL, HTML, CSS, Git, REST APIs",
+  },
+  {
+    id: "in-zomato-1",
+    title: "Software Development Engineer (Backend / Full Stack)",
+    companyName: "Zomato",
+    location: "Gurugram, India",
+    salary: "₹18 - 28 LPA",
+    url: "https://www.zomato.com/careers",
+    source: "Zomato Careers",
+    description: "Go, Python, Node.js, React, PostgreSQL, Redis, Kafka, Microservices",
+  },
+  {
+    id: "in-phonepe-1",
+    title: "Software Engineer — Payments & Frontend",
+    companyName: "PhonePe",
+    location: "Bengaluru / Pune, India",
+    salary: "₹20 - 32 LPA",
+    url: "https://www.phonepe.com/careers/",
+    source: "PhonePe Careers",
+    description: "Java, React, TypeScript, Next.js, Node.js, PostgreSQL, Redis, System Design",
+  },
+  {
+    id: "in-paytm-1",
+    title: "Software Engineer — Web & API",
+    companyName: "Paytm",
+    location: "Noida / Bengaluru, India",
+    salary: "₹12 - 20 LPA",
+    url: "https://paytm.com/careers/",
+    source: "Paytm Careers",
+    description: "JavaScript, TypeScript, React, Node.js, Java, MySQL, Redis, REST APIs",
+  },
 ];
 
 function matchesCountryFilter(location: string, country: string): boolean {
@@ -353,6 +413,38 @@ export async function GET(req: Request) {
         .sort((a, b) => b.relevance - a.relevance || b.item.matchScore - a.item.matchScore)
         .slice(0, 16)
         .map((x) => x.item);
+
+      // If user searched for a specific company or role with few matches, add direct Naukri/LinkedIn apply cards
+      if (query && filtered.length < 4 && minMatch === 0) {
+        const qSlug = query.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+        const locParam = country === "india" ? "India" : "";
+        filtered.push(
+          {
+            id: `direct-naukri-${qSlug}`,
+            title: `${query} — Live Openings`,
+            companyName: `Naukri.com (${query})`,
+            location: "India",
+            salary: "See listing",
+            url: `https://www.naukri.com/${qSlug}-jobs`,
+            source: "Naukri",
+            skills: studentSkills.slice(0, 5),
+            matchScore: 80,
+            missingSkills: [],
+          },
+          {
+            id: `direct-linkedin-${qSlug}`,
+            title: `${query} — Apply on LinkedIn`,
+            companyName: `LinkedIn Jobs (${query})`,
+            location: locParam || "Global / Remote",
+            salary: "See listing",
+            url: `https://www.linkedin.com/jobs/search/?keywords=${encodeURIComponent(query)}${locParam ? `&location=${encodeURIComponent(locParam)}` : ""}`,
+            source: "LinkedIn",
+            skills: studentSkills.slice(0, 5),
+            matchScore: 80,
+            missingSkills: [],
+          }
+        );
+      }
 
       return NextResponse.json({
         jobs: filtered,

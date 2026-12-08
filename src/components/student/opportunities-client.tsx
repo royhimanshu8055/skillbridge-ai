@@ -10,6 +10,30 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { calculateSkillMatch } from "@/lib/utils";
 
+const COMPANY_CAREERS_MAP: Record<string, string> = {
+  atlassian: "https://www.atlassian.com/company/careers/all-jobs?location=India",
+  swiggy: "https://careers.swiggy.com/",
+  razorpay: "https://razorpay.com/jobs/",
+  cred: "https://careers.cred.club/",
+  "zoho corp": "https://www.zoho.com/careers/",
+  zoho: "https://www.zoho.com/careers/",
+  google: "https://www.google.com/about/careers/applications/jobs/results/?location=India",
+  tcs: "https://www.tcs.com/careers",
+  airtel: "https://www.airtel.in/careers/",
+  infosys: "https://www.infosys.com/careers/",
+  flipkart: "https://www.flipkartcareers.com/",
+  zerodha: "https://zerodha.com/careers/",
+  freshworks: "https://www.freshworks.com/company/careers/",
+};
+
+function getCompanyCareersUrl(companyName: string, title: string): string {
+  const key = companyName.toLowerCase().trim();
+  for (const [k, url] of Object.entries(COMPANY_CAREERS_MAP)) {
+    if (key.includes(k)) return url;
+  }
+  return `https://www.linkedin.com/jobs/search/?keywords=${encodeURIComponent(`${companyName} ${title}`)}&location=India`;
+}
+
 export interface OpportunityItem {
   id: string;
   title: string;
@@ -261,22 +285,33 @@ export function OpportunitiesClient({
                           Min CGPA {opp.minCgpa} • {opp.daysLeft}d left
                         </p>
                       </div>
-                      <Button
-                        size="sm"
-                        variant={isApplied ? "secondary" : "default"}
-                        disabled={isApplied || submittingId === opp.id}
-                        onClick={() => handleApply(opp.id, opp.title)}
-                      >
-                        {isApplied ? (
-                          <>
-                            <Check className="h-3.5 w-3.5" /> Applied
-                          </>
-                        ) : (
-                          <>
-                            <Briefcase className="h-3.5 w-3.5" /> Apply Now
-                          </>
-                        )}
-                      </Button>
+                      <div className="flex items-center gap-2">
+                        <a
+                          href={getCompanyCareersUrl(opp.companyName, opp.title)}
+                          target="_blank"
+                          rel="noreferrer"
+                        >
+                          <Button size="sm" variant="outline">
+                            Company Site <ExternalLink className="h-3.5 w-3.5" />
+                          </Button>
+                        </a>
+                        <Button
+                          size="sm"
+                          variant={isApplied ? "secondary" : "default"}
+                          disabled={isApplied || submittingId === opp.id}
+                          onClick={() => handleApply(opp.id, opp.title)}
+                        >
+                          {isApplied ? (
+                            <>
+                              <Check className="h-3.5 w-3.5" /> Applied
+                            </>
+                          ) : (
+                            <>
+                              <Briefcase className="h-3.5 w-3.5" /> Apply Now
+                            </>
+                          )}
+                        </Button>
+                      </div>
                     </div>
                   </CardContent>
                 </Card>
@@ -292,7 +327,7 @@ export function OpportunitiesClient({
             <Input
               value={extQuery}
               onChange={(e) => setExtQuery(e.target.value)}
-              placeholder="Search live roles (e.g. Full Stack, React, Python)..."
+              placeholder="Search any company or role (e.g. Google, TCS, Airtel, React)..."
               className="max-w-xs"
             />
             <select
